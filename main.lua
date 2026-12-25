@@ -1,4 +1,4 @@
--- pHook - Aegis v0.9.0 - by puredevboss
+-- pHook - Aegis v0.9.1 - by puredevboss
 -- github.com/puredevboss/pHook-Aegis
 -- Matcha External Use Only
 --
@@ -6,26 +6,18 @@
 -- Do not reproduce, do not resell.
 -- Credit to the original author must remain visible in any derivative release:
 -- this header and the author line in the menu must not be removed.
-
-local VERSION, OWNER = "v0.9.0", "puredevboss"
-
+local VERSION, OWNER = "v0.9.1", "puredevboss"
 for _, k in ipairs({ "AegisESP_stop", "ChickUI_stop", "ChickAim_stop", "ChickESP_stop" }) do
     if _G[k] then pcall(_G[k]) end
 end
-
 do
-
 local NAME = 'pHookVisuals'
-
 if _G[NAME] and _G[NAME].stopAll then pcall(_G[NAME].stopAll) end
-
 _G[NAME] = (function()
     local Library = {version = '1.0.0', name = NAME, rigs = {}}
-
     local DEFAULTS = {
         enabled = true,
         theme = 'phook',
-
         boxStyle = 'corners',
         boxFill = true,
         skeleton = true,
@@ -37,7 +29,6 @@ _G[NAME] = (function()
         snaplines = false,
         snapFrom = 'bottom',
         aimRings = false,
-
         name = false,
         weapon = false,
         distance = true,
@@ -48,7 +39,6 @@ _G[NAME] = (function()
         healthNumber = false,
         armorBar = false,
         espLayout = '',
-
         teammates = false,
         dimHidden = false,
         fade = false,
@@ -56,14 +46,12 @@ _G[NAME] = (function()
         arrowRadius = 230,
         maxDistance = 1500,
         skelDistance = 400,
-
         hitMarker = false,
         damageNumbers = false,
         hitFlash = false,
         hitBurst = false,
         killShatter = false,
         hurtArrows = false,
-
         tracers = false,
         tracerTime = .5,
         paths = false,
@@ -71,13 +59,12 @@ _G[NAME] = (function()
         objectWarn = false,
         objectDistance = 1500,
         barrelDot = false,
-
         showFov = false,
         aimFov = 120,
         lockMarker = false,
+        aimPart = false,
         predLine = false,
         info = false,
-
         cross = false,
         crossStyle = 'cross',
         crossSize = 7,
@@ -88,7 +75,6 @@ _G[NAME] = (function()
         crossOutline = true,
         crossOpacity = 1,
         crossReact = false,
-
         accent = {55, 177, 218},
         enemyColor = {255, 72, 102},
         hiddenColor = {150, 135, 175},
@@ -117,15 +103,12 @@ _G[NAME] = (function()
         starInner = {255, 255, 255},
     }
     Library.defaults = DEFAULTS
-
     local Z = {fill = 1, edge = 2, line = 3, bar = 4, text = 8, arrow = 9, ring = 12, pred = 14, mark = 16, world = 18,
         cross = 29, hit = 34, warn = 37}
-
     local floor, ceil, abs, max, min, sqrt, sin, cos, exp, huge, pi = math.floor, math.ceil, math.abs, math.max,
         math.min, math.sqrt, math.sin, math.cos, math.exp, math.huge, math.pi
     local insert, remove, concat = table.insert, table.remove, table.concat
     local BLACK, WHITE = {0, 0, 0}, {255, 255, 255}
-
     local function clamp(x, a, b)
         if x < a then return a end
         if x > b then return b end
@@ -135,12 +118,10 @@ _G[NAME] = (function()
     local function mixc(a, b, t)
         return {a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t}
     end
-
     local function rgb(c)
         if type(c) == 'table' and c[1] then return c end
         return {c.R * 255, c.G * 255, c.B * 255}
     end
-
     local function hsv(h, s, v)
         h = h % 1 * 6
         local i = floor(h)
@@ -160,7 +141,6 @@ _G[NAME] = (function()
         end
         return h / 6, top > 0 and d / top or 0, top
     end
-
     local function tone(v, key)
         local raw = v.cfg[key]
         if raw == nil then raw = DEFAULTS[key] end
@@ -176,7 +156,6 @@ _G[NAME] = (function()
         end
         return e.c
     end
-
     local CHAMS = {
         Solid = function(c) return c end,
         Pulse = function(c, now, s) return mixc(BLACK, c, .6 + .4 * sin(now * 5 + s * 6)) end,
@@ -201,14 +180,11 @@ _G[NAME] = (function()
         Crystal = function(_, now, s) return hsv(s * 7, .35, .75 + .25 * sin(now * 1.2 + s * 18)) end,
         Neon = function(_, now, s) return hsv(s * 5 + floor(now * .4) * .19, 1, .9 + .1 * sin(now * 8 + s * 6)) end,
     }
-
     Library.flagColors = {{'LOW', {255, 82, 96}}, {'DOWN', {255, 82, 96}}, {'RELOAD', {255, 186, 92}},
         {'SCOPE', {190, 140, 255}}, {'AIM', {190, 140, 255}}, {'CROUCH', {110, 180, 255}}, {'PRONE', {110, 180, 255}},
         {'AIR', {110, 225, 235}}, {'JUMP', {110, 225, 235}}, {'SPRINT', {120, 230, 150}}, {'RUN', {120, 230, 150}},
         {'SHIELD', {225, 235, 250}}, {'ARMOR', {225, 235, 250}}}
-
     Library.chamStyles = {'Solid', 'Pulse', 'Rainbow', 'Chroma', 'Plasma', 'Fire', 'Ice', 'Toxic', 'Crystal', 'Neon'}
-
     local told, tellings = {}, 0
     local function report(v, what, err)
         err = what .. ': ' .. tostring(err)
@@ -219,11 +195,9 @@ _G[NAME] = (function()
             print(NAME .. ' error in ' .. err)
         end
     end
-
     local V2 = Vector2.new
     local scopes, free, cur, tick = nil, nil, nil, 0
     local count = {made = 0, writes = 0}
-
     local function write(o, k, x)
         if o.c[k] ~= x then
             o.c[k] = x
@@ -231,7 +205,6 @@ _G[NAME] = (function()
             o.d[k] = x
         end
     end
-
     local function point(o, k, kx, ky, x, y)
         local c = o.c
         if c[kx] ~= x or c[ky] ~= y then
@@ -266,7 +239,6 @@ _G[NAME] = (function()
         end
         return o
     end
-
     local function begin(id)
         local s = scopes[id]
         if not s then
@@ -301,7 +273,6 @@ _G[NAME] = (function()
         write(o, 'Visible', true)
         return o
     end
-
     local function sweep()
         for id, s in pairs(scopes) do
             local used = s.tick == tick
@@ -313,7 +284,6 @@ _G[NAME] = (function()
             if not used then scopes[id] = nil end
         end
     end
-
     local pen = {}
     function pen.skip(n)
         for i = cur.n + 1, cur.n + n do
@@ -360,7 +330,6 @@ _G[NAME] = (function()
         point(o, 'Size', 'bx', 'by', w, h)
         paint(o, c)
     end
-
     function pen.circle(x, y, r, th, c, a, z, sides)
         local o = slot('Circle', a, z)
         if not o then return end
@@ -384,7 +353,6 @@ _G[NAME] = (function()
         point(o, 'PointD', 'dx', 'dy', x3, y3)
         paint(o, c)
     end
-
     function pen.tri(x0, y0, x1, y1, x2, y2, th, c, a, z)
         local o = slot('Triangle', a, z)
         if not o then return end
@@ -395,7 +363,6 @@ _G[NAME] = (function()
         point(o, 'PointC', 'cx', 'cy', x2, y2)
         paint(o, c)
     end
-
     function pen.text(s, x, y, size, c, a, z, font, bare)
         if s == '' then a = 0 end
         local o = slot('Text', a, z)
@@ -407,20 +374,17 @@ _G[NAME] = (function()
         point(o, 'Position', 'ax', 'ay', px(x), px(y))
         paint(o, c)
     end
-
     local function edge(p, x0, y0, x1, y1, w, a, z)
         local dx, dy = x1 - x0, y1 - y0
         local m = sqrt(dx * dx + dy * dy)
         if m > 0 then dx, dy = dx / m, dy / m end
         p.line(x0 - dx, y0 - dy, x1 + dx, y1 + dy, w + 2, BLACK, a, z)
     end
-
     local Layout = {SIDES = {'left', 'top', 'right', 'bottom'},
         IDS = {'health', 'armor', 'name', 'weapon', 'distance', 'flags'}, BAR = {health = true, armor = true},
         phook = 'left:health,armor;top:name,distance;right:flags;bottom:weapon',
         skeet = 'left:health,armor;top:;right:flags;bottom:name,weapon,distance', widths = {}, n = 0}
     Library.layout = Layout
-
     local FONT = {id = 2, width = .82, pixel = 7,
         adv = {248, 308, 395, 643, 649, 843, 662, 213, 393, 393, 543, 672, 295, 465, 290, 378, 666, 480, 621, 651,
             665, 632, 648, 587, 645, 648, 290, 295, 672, 672, 672, 544, 999, 723, 657, 743, 724, 607, 585, 754, 743,
@@ -428,9 +392,7 @@ _G[NAME] = (function()
             481, 468, 497, 574, 630, 577, 630, 592, 377, 625, 612, 260, 260, 568, 260, 897, 609, 607, 624, 624, 396,
             549, 379, 608, 575, 837, 562, 575, 561, 393, 357, 393, 672}}
     Library.font = FONT
-
     local function skeet(v) return v.cfg.theme == 'skeet' end
-
     function Layout.read(str, usual)
         local sides, seen = {}, {}
         for _, s in ipairs(Layout.SIDES) do sides[s] = {} end
@@ -463,7 +425,6 @@ _G[NAME] = (function()
         end
         return v.sides
     end
-
     function Layout.width(v, t, z, font)
         if (font or skeet(v) and FONT.pixel) == FONT.pixel then return #t * z * .6 end
         local k = z .. '|' .. t
@@ -478,7 +439,6 @@ _G[NAME] = (function()
         end
         return w
     end
-
     function Layout.place(O, sides, M, x0, y0, x1, y1)
         local tall = 0
         for _, side in ipairs(Layout.SIDES) do
@@ -512,13 +472,11 @@ _G[NAME] = (function()
             if not flat then tall = max(tall, row) end
         end
     end
-
     function Layout.part(o, k)
         if o.side == 'top' or o.side == 'bottom' then return o.x, o.y, px(o.w * k), o.h end
         local n = px(o.h * k)
         return o.x, o.y + o.h - n, o.w, n
     end
-
     function Layout.number(o, k, w)
         if o.side == 'top' or o.side == 'bottom' then
             local y = o.side == 'top' and o.y - 13 or o.y + o.h + 1
@@ -528,7 +486,6 @@ _G[NAME] = (function()
         local y = clamp(o.y + o.h * (1 - k) - 6, o.y - 1, max(o.y - 1, o.y + o.h - 11))
         return o.side == 'left' and o.x - 3 - w or o.x + o.w + 4, y
     end
-
     function Layout.tint(v, k)
         if skeet(v) then return {255 * min(1, 2 - 2 * k), 255 * min(.9, 1.8 * k), 30} end
         local low, full = tone(v, 'hpLow'), tone(v, 'hpFull')
@@ -537,7 +494,6 @@ _G[NAME] = (function()
         if s0 < .02 then h0 = h1 elseif s1 < .02 then h1 = h0 end
         return hsv(h0 + ((h1 - h0 + .5) % 1 - .5) * k, clamp(s0 + (s1 - s0) * k, 0, 1), clamp(v0 + (v1 - v0) * k, 0, 1))
     end
-
     function Library.rig(name, o)
         local rig = {name = name, joints = {}, links = {}, far = {}, index = {}}
         for i, j in ipairs(o.joints) do
@@ -550,7 +506,6 @@ _G[NAME] = (function()
             for i = 2, #chain do
                 local a, b = rig.index[chain[i - 1]], rig.index[chain[i]]
                 if not a or not b then
-
                     assert(false, NAME .. ': rig ' .. name .. ' has no joint ' .. (a and chain[i] or chain[i - 1]))
                 end
                 insert(rig.links, {a, b, (o.wide or {})[chain[i - 1]] or .25})
@@ -573,7 +528,6 @@ _G[NAME] = (function()
         Library.rigs[name] = rig
         return rig
     end
-
     Library.rig('R15', {
         joints = {'Head', {'Neck', 'UpperTorso', 0, .75, 0}, {'Chest', 'UpperTorso'}, {'Hips', 'LowerTorso'},
             'LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'RightUpperArm', 'RightLowerArm', 'RightHand',
@@ -586,7 +540,6 @@ _G[NAME] = (function()
             RightUpperArm = .36, RightLowerArm = .3, LeftUpperLeg = .42, LeftLowerLeg = .36, RightUpperLeg = .42,
             RightLowerLeg = .36},
         body = 'Chest', ends = {'Head', 'Chest', 'Hips', 'LeftFoot', 'RightFoot'}})
-
     Library.rig('R6', {
         joints = {'Head', {'Neck', 'Torso', 0, .95, 0}, {'Chest', 'Torso'}, {'Hips', 'Torso', 0, -.95, 0},
             {'LeftShoulder', 'Left Arm', 0, .7, 0}, {'LeftHand', 'Left Arm', 0, -.95, 0},
@@ -598,16 +551,13 @@ _G[NAME] = (function()
         wide = {Head = .3, Neck = .9, Chest = .9, Hips = .4, LeftShoulder = .45, RightShoulder = .45, LeftHip = .45,
             RightHip = .45},
         body = 'Chest', ends = {'Head', 'Chest', 'Hips', 'LeftFoot', 'RightFoot'}})
-
     Library.rig('Root', {
         joints = {{'Head', 'HumanoidRootPart', 0, 1.6, 0}, {'Chest', 'HumanoidRootPart'},
             {'Feet', 'HumanoidRootPart', 0, -2.7, 0}, {'Left', 'HumanoidRootPart', -1.1, 0, 0},
             {'Right', 'HumanoidRootPart', 1.1, 0, 0}}, body = 'Chest'})
-
     local PRIM, POS = 0x180, 0xDC
     local fast, nextCheck, misses, scans = nil, 0, 0, 0
     Library.reader = function() return fast end
-
     local function pointer(a)
         local ok, p = pcall(memory_read, 'uintptr_t', a)
         if ok and type(p) == 'number' and p > 0x10000 and p < 0x7FF000000000 then return p end
@@ -632,7 +582,6 @@ _G[NAME] = (function()
             at[i] = p.Position
             if not at[i] then return nil end
         end
-
         if abs(at[1].X) + abs(at[1].Y) + abs(at[1].Z) < 8 then return nil end
         local function all(prim, pos)
             for i, p in ipairs(parts) do
@@ -655,7 +604,6 @@ _G[NAME] = (function()
         end
         return false
     end
-
     local function isPart(x) return type(x) ~= 'table' and typeof(x) == 'Instance' end
     local function xyz(p)
         if type(p) == 'table' and p[1] then return p[1], p[2], p[3] end
@@ -663,7 +611,6 @@ _G[NAME] = (function()
         if not p then return nil end
         return p.X, p.Y, p.Z
     end
-
     local function joint(t, st, rig, i, now)
         local j = rig.joints[i]
         if t.read then return t.read(t, j.name) end
@@ -712,7 +659,6 @@ _G[NAME] = (function()
         if not p then return nil end
         return p.X, p.Y, p.Z
     end
-
     local function checkReader(t, st, rig, now)
         if now < (st.nextCheck or 0) or fast == false and now < nextCheck or t.read or not t.joints then return end
         local parts, seen = {}, {}
@@ -735,28 +681,23 @@ _G[NAME] = (function()
             if misses >= 3 or fast == false then fast, misses, nextCheck = false, 0, now + 8 end
         end
     end
-
     local SX, SY, SZ = {}, {}, {}
     local WX, WY, WZ = {}, {}, {}
-
     local function newState()
         local st = {a = 0, seen = 0, vis = 1, src = {}, isPart = {}, ptr = {}, ptrAt = {}, M = {}, O = {}, chips = {},
             seed = math.random()}
         for _, id in ipairs(Layout.IDS) do st.M[id], st.O[id] = {}, {} end
         return st
     end
-
     local function value(x, t)
         if type(x) == 'function' then return x(t) end
         return x
     end
-
     local function share(x, most)
         if x >= most then return 1 end
         x = x / max(most, 1)
         return x == x and clamp(x, 0, 1) or 0
     end
-
     local function moveHealth(st, want, now, dt)
         if not st.hp then st.hp, st.ghost, st.hitAt = want, want, 0 end
         if want < st.hp - .004 then st.hitAt = now end
@@ -764,7 +705,6 @@ _G[NAME] = (function()
         if now - st.hitAt > .3 then st.ghost = st.ghost + (st.hp - st.ghost) * min(1, dt * 7) end
         st.ghost = max(st.ghost, st.hp)
     end
-
     local function drawBar(v, p, o, k, ghost, col, a, plain, now)
         local round = plain and 0 or 3
         p.rect(o.x - 1, o.y - 1, o.w + 2, o.h + 2, {9, 9, 9}, (plain and .75 or .82) * a, Z.bar, round)
@@ -782,7 +722,6 @@ _G[NAME] = (function()
             p.skip(5)
         end
     end
-
     local function moveFlags(v, st, raw, now, dt)
         local chips = st.chips
         if type(raw) == 'string' then
@@ -826,7 +765,6 @@ _G[NAME] = (function()
             end
         end
     end
-
     local PILL, GAP = 15, 2
     local function sizeFlags(v, st, m, pill, flat, size)
         local w, h, tall = 0, 0, pill and PILL or size + 1
@@ -840,7 +778,6 @@ _G[NAME] = (function()
         end
         m.on, m.w, m.h = #st.chips > 0, w, h
     end
-
     local function drawFlags(p, st, o, pill, flat, size, a, font)
         local x, y, tall = o.x, o.y, pill and PILL or size + 1
         if pill and not flat then y = y + 1 end
@@ -861,16 +798,13 @@ _G[NAME] = (function()
             if flat then x = x + (c.w + (pill and GAP or 6)) * k else y = y + (tall + (pill and GAP or 0)) * k end
         end
     end
-
     local function drawBody(v, p, t, st, rig, b)
         local cfg, plain, a, col = v.cfg, skeet(v), b.a, b.col
         local x0, y0, x1, y1 = px(b.x0), px(b.y0), px(b.x1), px(b.y1)
         local w, h = x1 - x0, y1 - y0
         local kind = b.whole and cfg.boxStyle or 'off'
         if plain and kind ~= 'off' then kind = 'full' end
-
         p.rect(x0, y0, w, h, col, kind ~= 'off' and cfg.boxFill and not plain and .1 * a or 0, Z.fill)
-
         if b.cham then
             local ca = cfg.chamFill * a
             for _, l in ipairs(rig.links) do
@@ -892,7 +826,6 @@ _G[NAME] = (function()
             end
             if b.headR then p.circle(SX[rig.head], SY[rig.head], b.headR, nil, b.cham, ca, Z.fill, 20) else p.skip(1) end
         end
-
         local bones = cfg.skeleton and b.close and #rig.links > 0
         local depth = cfg.skelStyle == 'depth'
         local bw = depth and 2 or 1
@@ -907,7 +840,6 @@ _G[NAME] = (function()
         local ring = cfg.headCircle and b.headR
         local L = max(4, floor(min(w, h) * .28))
         local skel = tone(v, 'skelColor')
-
         for pass = 1, 2 do
             local dark = pass == 1
             local z = dark and Z.edge or Z.line
@@ -946,7 +878,6 @@ _G[NAME] = (function()
                     dark and .7 * a or a, z, 28)
             end
         end
-
         local M, O, sides, size = st.M, st.O, Layout.get(v), plain and 10 or 12
         local font = plain and FONT.pixel or FONT.id
         st.str = st.str or {}
@@ -969,7 +900,6 @@ _G[NAME] = (function()
         local hp, hpMax = value(t.health, t), value(t.maxHealth, t) or 100
         local armor, armorMax = value(t.armor, t), value(t.maxArmor, t) or 100
         M.health.on, M.health.t = cfg.healthBar and b.whole and hp ~= nil, thick
-
         local digits = hp and st.digits or 0
         if M.health.on and digits ~= #string.format('%d', clamp(max(hp, hpMax), 0, 1e6)) then
             digits = #string.format('%d', clamp(max(hp, hpMax), 0, 1e6))
@@ -979,7 +909,6 @@ _G[NAME] = (function()
         M.armor.on, M.armor.t, M.armor.num = cfg.armorBar and b.whole and armor ~= nil and armor > 0, thick, false
         Layout.place(O, sides, M, x0, y0, x1, y1)
         if b.move then b.move(M, O) end
-
         if hp then moveHealth(st, share(hp, hpMax), b.now, b.dt) end
         if M.health.on then
             local o = O.health
@@ -997,10 +926,8 @@ _G[NAME] = (function()
         end
         if M.flags.on then drawFlags(p, st, O.flags, pill, flat, size, a, font) end
     end
-
     local C = {ox = 0, oy = 0, oz = 0, cx = 0, cy = 0, f = 1, w = 0, h = 0}
     local NEAR = .5
-
     local function project(x, y, z)
         if not x then return nil end
         local dx, dy, dz = x - C.ox, y - C.oy, z - C.oz
@@ -1018,7 +945,6 @@ _G[NAME] = (function()
         C.ox, C.oy, C.oz, C.rx, C.ry, C.rz = o.X, o.Y, o.Z, r.X, r.Y, r.Z
         C.ux, C.uy, C.uz, C.lx, C.ly, C.lz = u.X, u.Y, u.Z, l.X, l.Y, l.Z
         C.w, C.h = vp.X, vp.Y
-
         local a, seenA = WorldToScreen(o + l * 100)
         local b, seenB = WorldToScreen(o + l * 100 + r * 2)
         if seenA and seenB and b.X - a.X > 1 then
@@ -1028,12 +954,10 @@ _G[NAME] = (function()
         end
         return true
     end
-
     local function push(list, e, most)
         insert(list, 1, e)
         list[most + 1] = nil
     end
-
     local function hit(v, target, damage, o)
         o = o or {}
         local now, cfg = os.clock(), v.cfg
@@ -1072,7 +996,6 @@ _G[NAME] = (function()
             push(v.shatters, {at = now, parts = parts}, 3)
         end
     end
-
     local function drawHits(v, now)
         local cfg, p = v.cfg, pen
         for i, b in ipairs(v.bursts) do
@@ -1135,7 +1058,6 @@ _G[NAME] = (function()
                 p.line(C.cx + x * g, C.cy + y * g, C.cx + x * e, C.cy + y * e, 2, col, 1 - k * k, Z.hit + 1)
             end
         end
-
         if cfg.hurtArrows then
             for i, h in ipairs(v.hurts) do
                 local k = (now - h.at) / 1.4
@@ -1157,7 +1079,6 @@ _G[NAME] = (function()
             end
         end
     end
-
     local function segment(ax, ay, az, bx, by, bz)
         local cut = NEAR + .05
         local d0 = (ax - C.ox) * C.lx + (ay - C.oy) * C.ly + (az - C.oz) * C.lz - cut
@@ -1174,7 +1095,6 @@ _G[NAME] = (function()
         local x1, y1 = project(bx, by, bz)
         if x0 and x1 then return x0, y0, x1, y1 end
     end
-
     local function drawTracers(v, now)
         local cfg, life = v.cfg, max(.05, v.cfg.tracerTime)
         for i = #v.beams, 1, -1 do
@@ -1193,7 +1113,6 @@ _G[NAME] = (function()
             end
         end
     end
-
     local MOST = 96
     local function drawPath(v, id, q, now)
         local pts, n = q.points, #q.points
@@ -1249,7 +1168,6 @@ _G[NAME] = (function()
             end
         end
     end
-
     local function drawObject(v, id, g, now, warn)
         local cfg = v.cfg
         local x, y, z = xyz(value(g.pos, g) or g.part)
@@ -1287,7 +1205,6 @@ _G[NAME] = (function()
                 pen.rect(px(sx) - 15, px(sy) + 11, px(30 * k), 3, mixc({255, 40, 40}, {90, 255, 90}, k), 1, Z.world + 2, 1)
             end
         end
-
         if cfg.objectWarn and close then
             if not warn.dist or dist < warn.dist then warn.dist, warn.text, warn.left = dist, text, left end
             if warn.n >= 4 then return end
@@ -1310,7 +1227,6 @@ _G[NAME] = (function()
             .. (warn.left and string.format('  %.1fs', warn.left) or '')
         pen.text(s, C.cx - Layout.width(v, s, 16, FONT.id) / 2, C.cy + 130, 16, tone(v, 'dangerColor'), 1, Z.warn, FONT.id)
     end
-
     local ARMS = {
         cross = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}},
         t = {{1, 0}, {0, 1}, {-1, 0}},
@@ -1348,7 +1264,6 @@ _G[NAME] = (function()
             pen.circle(x, y, cfg.crossDotSize, nil, style == 'star' and tone(v, 'starInner') or col, op, Z.cross + 4, 20)
         end
     end
-
     local function drawAim(v, now, dt)
         local cfg, t = v.cfg, v.aim
         local locked = t and t.locked
@@ -1374,6 +1289,12 @@ _G[NAME] = (function()
             pen.circle(t.x, t.y, r, 3, BLACK, .6, Z.mark, 24)
             pen.circle(t.x, t.y, r, t.ready and 3 or 1, tone(v, t.ready and 'readyColor' or 'accent'), 1, Z.mark + 1, 24)
         end
+        if locked and t.x and t.part and cfg.aimPart then
+            begin('part')
+            local s = string.upper(tostring(t.part))
+            pen.text(s, t.x - Layout.width(v, s, 11, FONT.id) / 2, t.y + 11, 11,
+                tone(v, t.ready and 'readyColor' or 'accent'), 1, Z.mark + 1, FONT.id)
+        end
         if cfg.barrelDot and v.barrel then
             local x, y = project(xyz(v.barrel))
             if x then
@@ -1388,7 +1309,6 @@ _G[NAME] = (function()
             pen.text(info, C.cx - Layout.width(v, info, 13, FONT.id) / 2, C.h - 120, 13, {230, 230, 235}, 1, Z.world, FONT.id)
         end
     end
-
     local function drawArrow(v, i, dx, dy, dist, col, a)
         begin('arrow' .. i)
         local m = sqrt(dx * dx + dy * dy)
@@ -1402,7 +1322,6 @@ _G[NAME] = (function()
                 pass == 1 and 3 or nil, pass == 1 and BLACK or col, pass == 1 and op * .8 or op, Z.arrow + pass - 1)
         end
     end
-
     local function watchHits(v, t, st, now)
         local hp = value(t.health, t)
         if not hp then return end
@@ -1413,7 +1332,6 @@ _G[NAME] = (function()
         end
         st.last = hp
     end
-
     local REACH = 25
     local function drawTarget(v, t, now, dt)
         local cfg = v.cfg
@@ -1433,7 +1351,6 @@ _G[NAME] = (function()
         end
         if st.rig ~= rig then st.rig, st.src, st.ptrAt = rig, {}, {} end
         checkReader(t, st, rig, now)
-
         local hx, hy, hz = joint(t, st, rig, rig.head, now)
         if not hx and fast and not st.slowAt then
             st.nextCheck = min(st.nextCheck or 0, (st.checkedAt or 0) + 1)
@@ -1446,7 +1363,6 @@ _G[NAME] = (function()
         if now - st.seen > .5 then st.a = 0 end
         st.seen = now
         st.a = cfg.fade and min(1, st.a + dt * 6) or 1
-
         local x0, y0, x1, y1 = huge, huge, -huge, -huge
         local close = dist <= cfg.skelDistance
         local whole, any, headR = true, false, nil
@@ -1476,7 +1392,6 @@ _G[NAME] = (function()
             for i = 1, #rig.joints do st.bones[i] = WX[i] and {WX[i], WY[i], WZ[i]} or false end
         end
         if v.autoHits and enemy then watchHits(v, t, st, now) end
-
         local seen = value(t.visible, t) ~= false
         st.vis = st.vis + ((seen and 1 or 0) - st.vis) * min(1, dt * 10)
         local a = st.a * (cfg.fade and clamp(1 - (dist - 400) / 1600, .55, 1) or 1)
@@ -1494,7 +1409,6 @@ _G[NAME] = (function()
             local fc = tone(v, st.flashCol)
             col, a, cham = mixc(col, fc, lit), max(a, lit), cham and mixc(cham, fc, lit)
         end
-
         if any and x1 > 0 and y1 > 0 and x0 < C.w and y0 < C.h then
             if v.shown >= v.max then return end
             v.shown = v.shown + 1
@@ -1524,13 +1438,11 @@ _G[NAME] = (function()
             drawArrow(v, v.arrows, dx * C.rx + dy * C.ry + dz * C.rz, -(dx * C.ux + dy * C.uy + dz * C.uz), dist, col, a)
         end
     end
-
     local function try(v, what, f, ...)
         local ok, err = pcall(f, ...)
         if not ok then report(v, what, err) end
         return ok, err
     end
-
     local function draw(v, now, dt)
         local cfg = v.cfg
         local on = cfg.enabled and true or false
@@ -1561,7 +1473,6 @@ _G[NAME] = (function()
         end
         try(v, 'crosshair', drawCrosshair, v, now)
     end
-
     local function step(v)
         local now = os.clock()
         local dt = clamp(now - v.last, 0, .1)
@@ -1582,7 +1493,6 @@ _G[NAME] = (function()
         end
         v.ms = v.ms * .95 + (os.clock() - now) * 50
     end
-
     local later, running = {}, nil
     local function frame(v)
         if not v.running then return end
@@ -1597,9 +1507,7 @@ _G[NAME] = (function()
         local q = remove(later, 1)
         if q then frame(q) end
     end
-
     local all = {}
-
     function Library.new(o)
         o = o or {}
         local cfg = o.cfg or {}
@@ -1613,15 +1521,12 @@ _G[NAME] = (function()
             state = {}, tones = {}, scopes = {}, free = {}, b = {}, bursts = {}, shatters = {}, numbers = {}, hurts = {},
             beams = {}, paths = {}, objects = {}, shown = 0, arrows = 0, lock = 0, last = os.clock(), cleanAt = 0, ms = 0,
             beam = 0, running = true}
-
         function v:frame() frame(self) end
         function v:hit(target, damage, opt) hit(self, target, damage, opt) end
-
         function v:hurt(from)
             local x, y, z = xyz(from)
             if x then push(self.hurts, {at = os.clock(), x = x, y = y, z = z}, 6) end
         end
-
         function v:tracer(from, to, color)
             if not self.cfg.tracers then return end
             local a, b, c = xyz(from)
@@ -1633,19 +1538,16 @@ _G[NAME] = (function()
             end
             insert(self.beams, {a, b, c, d, e, f, n = self.beam, at = os.clock(), col = color and rgb(color)})
         end
-
         function v:path(id, points, opt)
             if not points then self.paths[id] = nil return end
             local q = {points = points}
             for k, x in pairs(opt or {}) do q[k] = x end
             self.paths[id] = q
         end
-
         function v:object(id, opt)
             if opt then opt.at = opt.at or os.clock() end
             self.objects[id] = opt
         end
-
         function v:project(p) return project(xyz(p)) end
         function v:stats()
             local drawn = 0
@@ -1676,7 +1578,6 @@ _G[NAME] = (function()
             end
             self.scopes, self.free = {}, {}
         end
-
         insert(all, v)
         if o.loop ~= false then
             v.conn = game:GetService('RunService').RenderStepped:Connect(function()
@@ -1688,18 +1589,15 @@ _G[NAME] = (function()
     function Library.stopAll()
         for i = #all, 1, -1 do all[i]:stop() end
     end
-
     function Library.players(o)
         o = o or {}
         local Players = game:GetService('Players')
         local known, order, list = {}, {}, {}
         local listAt, turn = 0, 0
-
         local function team(p)
             local x = p.Team
             return x and x.Name
         end
-
         local function refresh(v, t)
             local char = t.char
             if t.player then char = t.player.Character end
@@ -1747,7 +1645,6 @@ _G[NAME] = (function()
             end
             t.at = now
         end
-
         return function(v)
             local now = os.clock()
             if now - listAt > 1 then
@@ -1780,7 +1677,6 @@ _G[NAME] = (function()
             return list
         end
     end
-
     function Library.dummies()
         local at, list = nil, {}
         local WHO = {{'Alex', 14, -7, true, 'AK-74M', 100}, {'Sam', 22, 1, true, 'M4A1', 62}, {'Kim', 34, 12, true, 'MP5', 24},
@@ -1801,7 +1697,6 @@ _G[NAME] = (function()
                 local Y, Z0 = at[2] - 4.5, at[3] + at[5] / m * w[2] + at[7] * side
                 local yaw = now * .3 + i * 2
                 local c, s = cos(yaw), sin(yaw)
-
                 local function P(r, u, f) return {X + c * r + s * f, Y + u, Z0 - s * r + c * f} end
                 local a, b = sin(step) * .55, -sin(step) * .55
                 local up = abs(cos(step)) * .12
@@ -1818,7 +1713,6 @@ _G[NAME] = (function()
             return list
         end
     end
-
     local function previewPen(D)
         local p = {}
         function p.skip() end
@@ -1835,16 +1729,13 @@ _G[NAME] = (function()
             if th then D.ring(x, y, r + .5, c, a, th) else D.disc(x, y, r, c, a) end
         end
         function p.quad(x0, y0, x1, y1, x2, y2, x3, y3, c, a) D.quad(x0, y0, x1, y1, x2, y2, x3, y3, c, a) end
-
         function p.text(s, x, y, size, c, a) D.text(s, x, y + size * .845, size / 1.1, c, a) end
         return p
     end
-
     local POSE = {Head = {0, 5.1}, Neck = {0, 4.4}, Chest = {0, 3.7}, Hips = {0, 2.7}, LeftUpperArm = {-.8, 4},
         LeftLowerArm = {-1.05, 3.1}, LeftHand = {-.95, 2.3}, RightUpperArm = {.8, 4}, RightLowerArm = {1.05, 3.1},
         RightHand = {.95, 2.3}, LeftUpperLeg = {-.38, 2.3}, LeftLowerLeg = {-.45, 1.25}, LeftFoot = {-.5, .2},
         RightUpperLeg = {.38, 2.3}, RightLowerLeg = {.45, 1.25}, RightFoot = {.5, .2}}
-
     local function dropAt(v, id, x, y, x0, y0, x1, y1, M, O)
         local nx, ny = (x - (x0 + x1) / 2) / ((x1 - x0) / 2), (y - (y0 + y1) / 2) / ((y1 - y0) / 2)
         local side = abs(nx) > abs(ny) and (nx < 0 and 'left' or 'right') or ny < 0 and 'top' or 'bottom'
@@ -1870,7 +1761,6 @@ _G[NAME] = (function()
         insert(sides[side], at, id)
         return sides
     end
-
     function Library.preview(v, ui, card, o)
         o = o or {}
         local D, rig, st = ui.draw, Library.rigs.R15, newState()
@@ -1880,7 +1770,6 @@ _G[NAME] = (function()
         local health = 100
         local t = {name = o.name or 'Player', weapon = o.weapon or 'AK-47', flags = o.flags or {'RELOADING', 'LOW'},
             health = function() return health end, armor = 60}
-
         local function take(str) v.cfg.espLayout = str end
         item = card:custom({id = o.id or 'v_layout', h = 350, value = v.cfg.espLayout, change = take, draw = function(x, y, w)
             local cfg, now = v.cfg, os.clock()
@@ -1892,7 +1781,6 @@ _G[NAME] = (function()
                 SX[i], SY[i], SZ[i] = cx + POSE[j.name][1] * S, foot - POSE[j.name][2] * S, 1
             end
             local x0, y0, x1, y1 = px(cx - 1.55 * S), px(foot - 5.85 * S), px(cx + 1.55 * S), px(foot + .3 * S)
-
             local function move(M, O)
                 local over
                 for e = 0, 4, 4 do
@@ -1922,7 +1810,6 @@ _G[NAME] = (function()
                     if not M[id].on then
                         pos[id] = nil
                     else
-
                         local want = {part.x - x, part.y - y, part.w, part.h}
                         if grab == id then want[1], want[2] = mx - x - part.w / 2, my - y - part.h / 2 end
                         local q = pos[id] or want
@@ -1939,7 +1826,6 @@ _G[NAME] = (function()
                     end
                 end
             end
-
             local chams = cfg.chams and (CHAMS[cfg.chamStyle] or CHAMS.Solid)(tone(v, 'chamColor'), now, .4) or nil
             drawBody(v, p, t, st, rig, {x0 = x0, y0 = y0, x1 = x1, y1 = y1, whole = true, close = true, headR = .65 * S,
                 col = tone(v, 'enemyColor'), a = cfg.enabled and 1 or .3, cham = chams, f = S, dist = 84, now = now, dt = dt,
@@ -1949,12 +1835,10 @@ _G[NAME] = (function()
         take(item:get() or '')
         return item
     end
-
     function Library.menu(v, ui, o)
         o = o or {}
         local cfg, gone, items = v.cfg, {}, {}
         for _, f in ipairs(o.hide or {}) do gone[f] = true end
-
         local watched = {}
         local function watch(item, i, f)
             local c = (ui.colors[item.id] or {})[i] or {}
@@ -1994,7 +1878,6 @@ _G[NAME] = (function()
         local function recolor(colors)
             return function(i, c) cfg[colors[i][2]] = {c[1], c[2], c[3]} end
         end
-
         local function toggle(at, f, text, tip, colors)
             if gone[f] then return nil end
             colors = without(colors)
@@ -2014,7 +1897,6 @@ _G[NAME] = (function()
             return finish(f, at:slider({id = 'v_' .. f, text = text, tip = tip, min = lo, max = hi, step = step,
                 decimals = step < .1 and 2 or step < 1 and 1 or 0, unit = unit, value = start, change = take}), nil, take)
         end
-
         local function choice(at, f, text, names, tip, width)
             if gone[f] then return nil end
             local labels, now = {}, nil
@@ -2047,12 +1929,10 @@ _G[NAME] = (function()
                 return cfg[f] and true or false
             end
         end
-
         local group, pages = o.group or 'Visuals', o.pages or {}
         local function page(id, name, icon)
             return pages[id] or ui:addPage({id = 'v_' .. id, name = name, icon = icon, group = group})
         end
-
         do
             local pg = page('players', 'Players', 'players')
             local c = pg:card({title = 'Players'})
@@ -2074,7 +1954,6 @@ _G[NAME] = (function()
             toggle(c, 'snaplines', 'Snaplines', 'A line from the screen edge to each player.')
             choice(c:group(on('snaplines')), 'snapFrom', 'From', {{'Bottom', 'bottom'}, {'Middle', 'middle'}, {'Top', 'top'}})
             toggle(c, 'aimRings', 'Aim rings', 'A ring where to aim.', {{'Ring', 'ringColor'}})
-
             local w = pg:card({title = 'Who'})
             if not gone.enemyColor then
                 local list = {{'Enemy', 'enemyColor'}}
@@ -2090,10 +1969,8 @@ _G[NAME] = (function()
             slider(w:group(on('offscreen')), 'arrowRadius', 'Distance from middle', 80, 500, ' px')
             slider(w, 'maxDistance', 'Show up to', 50, 3000, ' studs', nil, 10)
             slider(w, 'skelDistance', 'Skeleton up to', 20, 1500, ' studs', 'Also for chams.', 10)
-
             local r = pg:card({title = 'Preview', side = 'right'})
             Library.preview(v, ui, r, o.preview)
-
             local b = pg:card({title = 'Text and bars', side = 'right'})
             toggle(b, 'name', 'Name')
             toggle(b, 'weapon', 'Weapon')
@@ -2107,7 +1984,6 @@ _G[NAME] = (function()
             toggle(b:group(on('healthBar')), 'healthNumber', 'Health number')
             toggle(b, 'armorBar', 'Armor bar', nil, {{'Armor', 'armorColor'}})
         end
-
         do
             local pg = page('world', 'World', 'world')
             local c = pg:card({title = 'Hits'})
@@ -2133,7 +2009,6 @@ _G[NAME] = (function()
                     {{'Danger', 'dangerColor'}})
             end
         end
-
         do
             local pg = page('screen', 'Crosshair', 'crosshair')
             local c = pg:card({title = 'Crosshair'})
@@ -2159,11 +2034,12 @@ _G[NAME] = (function()
             toggle(g, 'crossOutline', 'Outline')
             toggle(lines, 'crossReact', 'Open on hit')
             slider(g, 'crossOpacity', 'Opacity', .1, 1, nil, nil, .05)
-            if not (gone.showFov and gone.lockMarker and gone.predLine and gone.info) then
+            if not (gone.showFov and gone.lockMarker and gone.aimPart and gone.predLine and gone.info) then
                 local a = pg:card({title = 'Aim', side = 'right'})
                 toggle(a, 'showFov', 'FOV circle', nil, {{'Circle', 'fovColor'}, {'Locked', 'accent'}})
                 slider(a:group(on('showFov')), 'aimFov', 'Size', 20, 500, ' px')
                 toggle(a, 'lockMarker', 'Target marker', 'A ring on the player you aim at.', {{'Ready', 'readyColor'}})
+                toggle(a, 'aimPart', 'Aim part', 'The part the aim pulls to, written under the target.')
                 toggle(a, 'predLine', 'Prediction line', 'From the player to where to aim.', {{'Line', 'predColor'}})
                 toggle(a, 'info', 'Info text', 'A line of text at the bottom.')
             end
@@ -2173,14 +2049,10 @@ _G[NAME] = (function()
     return Library
 end)()
 end
-
 local Visuals = _G.pHookVisuals
-
 local pHookUI = (function()
-
 local NAME = 'pHook'
 local Library = (function()
-
     local SURF = {side = 10, bg = 13, card = 18, pop = 22, line = 30, soft = 39, pill = 30, band = 24, field = 12,
         track = 47, rowHot = 32, item = 35, chipOff = 31, chipHot = 39, chipOn = 43, grip = 78, sep = 61}
     local K = {text = {232, 232, 232}, lift = {222, 222, 222}, mid = {205, 205, 205}, dim = {163, 163, 163},
@@ -2188,31 +2060,26 @@ local Library = (function()
         low = {143, 143, 143}, head = {143, 143, 143}, hot = {216, 216, 216}, white = {255, 255, 255},
         black = {0, 0, 0}, knob = {240, 240, 240}, rest = {150, 150, 150}, ok = {96, 196, 116}, warn = {232, 184, 82},
         bad = {232, 78, 84}}
-
     local THEMES = {{'Dark', {9, 9, 9}, {214, 112, 145}}, {'Midnight', {10, 12, 20}, {112, 142, 255}},
         {'Ocean', {7, 13, 17}, {64, 192, 222}}, {'Forest', {8, 13, 9}, {112, 204, 124}},
         {'Amethyst', {13, 10, 19}, {172, 122, 255}}, {'Crimson', {15, 8, 9}, {236, 82, 82}},
         {'Sunset', {15, 11, 8}, {255, 152, 72}}, {'Mono', {9, 9, 9}, {225, 225, 225}}}
-
     local T = {toggle = 122, switchK = 14.5, gearK = 8.14, gearFade = 116, knobK = 17, hover = 140, text = 150,
         open = 300, close = 220, cardK = 15.5, swap = 240, pageOut = 60, pageIn = 190, pageStagger = 25,
         pillLead = 270, pillTrail = 370, popIn = 170, hold = 800, find = 320, done = 1500, popOut = 106,
         popGrace = 123, pickIn = 125, pop = 150, tip = 100, tipDelay = 350, setOpen = 240, setClose = 165,
         ripple = 450, menu = 160, note = 5000, noteIn = 240, noteOut = 170, small = 11, rPanel = 10, rBox = 6,
         rItem = 4, rChip = 4, rField = 5, rSmall = 4}
-
     local FONT = {id = 2, size = 1.1, width = .82, base = .93,
         adv = {248, 308, 395, 643, 649, 843, 662, 213, 393, 393, 543, 672, 295, 465, 290, 378, 666, 480, 621, 651,
         665, 632, 648, 587, 645, 648, 290, 295, 672, 672, 672, 544, 999, 723, 657, 743, 724, 607, 585, 754, 743, 274,
         560, 676, 566, 906, 740, 774, 643, 775, 650, 649, 659, 733, 723, 1006, 690, 704, 652, 393, 378, 393, 481, 468,
         497, 574, 630, 577, 630, 592, 377, 625, 612, 260, 260, 568, 260, 897, 609, 607, 624, 624, 396, 549, 379, 608,
         575, 837, 562, 575, 561, 393, 357, 393, 672}}
-
     local F = {}
     local floor, ceil, abs, max, min, exp, sqrt, sin, cos = math.floor, math.ceil, math.abs, math.max, math.min,
         math.exp, math.sqrt, math.sin, math.cos
     local insert, remove, concat = table.insert, table.remove, table.concat
-
     local function clamp(v, a, b)
         a = a or 0
         b = b or 1
@@ -2222,7 +2089,6 @@ local Library = (function()
     end
     local function round(v) return floor(v + .5) end
     local function mix(a, b, t) return a + (b - a) * t end
-
     local function mixc(a, b, t)
         return {a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t}
     end
@@ -2242,7 +2108,6 @@ local Library = (function()
         if t < .5 then return 4 * t^3 end
         return 1 - (2 - 2 * t)^3 / 2
     end}
-
     function F.hsv2rgb(h, s, v)
         local function f(n)
             local k = (n + h * 6) % 6
@@ -2250,7 +2115,6 @@ local Library = (function()
         end
         return {f(5), f(3), f(1)}
     end
-
     function F.rgb2hsv(c)
         local r, g, b = c[1] / 255, c[2] / 255, c[3] / 255
         local m = max(r, g, b)
@@ -2261,7 +2125,6 @@ local Library = (function()
         return h / 6, m > 0 and d / m or 0, m
     end
     function F.hex(c) return string.format('#%02X%02X%02X', round(c[1]), round(c[2]), round(c[3])) end
-
     function F.unhex(t)
         t = tostring(t):gsub('[^%x]', '')
         if #t == 3 then t = t:gsub('.', '%0%0') end
@@ -2269,13 +2132,11 @@ local Library = (function()
         local o8 = #t == 8 and round(tonumber(t:sub(7), 16) / 2.55) / 100 or nil
         return {tonumber(t:sub(1, 2), 16), tonumber(t:sub(3, 4), 16), tonumber(t:sub(5, 6), 16), o8}
     end
-
     function F.try(f, ...)
         local ok, v = pcall(f, ...)
         if ok then return v end
         F.oops = tostring(v)
     end
-
     local function str(v)
         if type(v) == 'function' then
             local t = F.try(v)
@@ -2284,14 +2145,12 @@ local Library = (function()
         end
         return v
     end
-
     local function copy(v)
         if type(v) ~= 'table' then return v end
         local t = {}
         for k, x in pairs(v) do t[k] = copy(x) end
         return t
     end
-
     local function same(a, b)
         if type(a) ~= 'table' or type(b) ~= 'table' then return a == b end
         for k, x in pairs(a) do
@@ -2302,39 +2161,30 @@ local Library = (function()
         end
         return true
     end
-
     local function index(t, v)
         for i = 1, #t do
             if t[i] == v then return i end
         end
     end
-
     local function assign(t, ...)
         for _, o in ipairs({...}) do
             for k, v in pairs(o) do t[k] = v end
         end
         return t
     end
-
     local function num(v, d)
         local s = string.format('%.' .. (d or 0) .. 'f', v)
         if not s:find('[1-9]') then s = s:gsub('^%-', '') end
         return s
     end
-
     local V2 = Vector2.new
-
     local tick = 0
-
     local gx, gy, sc, alpha = 0, 0, 1, 1
     local ASSET
     local clip = {-1e5, -1e5, 1e5, 1e5}
     local clips, alphas, offs, stack, scopes, free = {}, {}, {}, {}, {}, {}
-
     local cur = nil
-
     local R = {made = 0, live = 0, writes = 0, base = 1000, log = nil, pics = {}}
-
     local function write(o, k, v)
         local c = o.c
         if c[k] ~= v then
@@ -2343,7 +2193,6 @@ local Library = (function()
             o.d[k] = v
         end
     end
-
     local function writeV(o, k, x, y)
         local c = o.c
         if c[k .. 'x'] ~= x or c[k .. 'y'] ~= y then
@@ -2353,7 +2202,6 @@ local Library = (function()
             o.d[k] = V2(x, y)
         end
     end
-
     local function writeC(o, c)
         local r, g, b = round(c[1]), round(c[2]), round(c[3])
         local q = r * 65536 + g * 256 + b
@@ -2363,7 +2211,6 @@ local Library = (function()
             o.d.Color = Color3.fromRGB(r, g, b)
         end
     end
-
     local function take(kind)
         local f = free[kind]
         if f and #f > 0 then return remove(f) end
@@ -2381,7 +2228,6 @@ local Library = (function()
         return o
     end
     local function hide(o) write(o, 'Visible', false) end
-
     local function release(o)
         hide(o)
         local f = free[o.kind]
@@ -2391,7 +2237,6 @@ local Library = (function()
         end
         insert(f, o)
     end
-
     local function begin(id, z)
         local s = scopes[id]
         if not s then
@@ -2407,7 +2252,6 @@ local Library = (function()
         cur = s
     end
     local function finish() cur = remove(stack) or nil end
-
     local function slot(kind, a)
         local s = cur
         s.n = s.n + 1
@@ -2429,7 +2273,6 @@ local Library = (function()
         write(o, 'Visible', true)
         return o
     end
-
     function F.sweep()
         for id, s in pairs(scopes) do
             if s.tick ~= tick then
@@ -2447,11 +2290,9 @@ local Library = (function()
         end
     end
     local function px(v) return floor(v + .5) end
-
     local function fill(x, y, w, h, r, c, a)
         a = (a or 1) * alpha
         local X, Y, X1, Y1 = px(x * sc + gx), px(y * sc + gy), px((x + w) * sc + gx), px((y + h) * sc + gy)
-
         local e = max(1, px(sc))
         if w == 1 then X1 = X + e elseif X1 <= X and w > 0 then X1 = X + 1 end
         if h == 1 then Y1 = Y + e elseif Y1 <= Y and h > 0 then Y1 = Y + 1 end
@@ -2470,14 +2311,12 @@ local Library = (function()
         writeV(o, 'Size', q - l, b - t)
         writeC(o, c)
     end
-
     local function panel(x, y, w, h, r, inside, edge, a)
         a = a or 1
         fill(x, y, w, h, r, edge, a)
         local e = max(1, px(sc)) / sc
         fill(x + e, y + e, w - 2 * e, h - 2 * e, max(0, r - 1), inside, a)
     end
-
     local function frameBox(x, y, w, h, c, a)
         local e = max(1, px(sc)) / sc
         fill(x, y, w, e, 0, c, a)
@@ -2485,14 +2324,12 @@ local Library = (function()
         fill(x, y + e, e, h - 2 * e, 0, c, a)
         fill(x + w - e, y + e, e, h - 2 * e, 0, c, a)
     end
-
     local function seen(X, Y, w, h)
         if X + w <= clip[1] or X >= clip[3] then return 0 end
         local v = (min(Y + h, clip[4]) - max(Y, clip[2])) / h
         if v >= 1 then return 1 end
         return v < .5 and 0 or (v * 2 - 1)
     end
-
     local function circle(cx, cy, r, c, a, bw)
         local X, Y, q = cx * sc + gx, cy * sc + gy, r * sc
         a = (a or 1) * alpha * seen(X - q, Y - q, 2 * q, 2 * q)
@@ -2506,7 +2343,6 @@ local Library = (function()
     end
     local function disc(cx, cy, r, c, a) circle(cx, cy, r, c, a) end
     local function ring(cx, cy, r, c, a, bw) circle(cx, cy, r - .5, c, a, bw or 1) end
-
     local function line(x0, y0, x1, y1, c, a, bw)
         local X0, Y0, X1, Y1 = x0 * sc + gx, y0 * sc + gy, x1 * sc + gx, y1 * sc + gy
         a = (a or 1) * alpha * seen(min(X0, X1), min(Y0, Y1), max(1, abs(X1 - X0)), max(1, abs(Y1 - Y0)))
@@ -2517,7 +2353,6 @@ local Library = (function()
         write(o, 'Thickness', max(1, (bw or 1) * sc))
         writeC(o, c)
     end
-
     local function quad(x0, y0, x1, y1, x2, y2, x3, y3, c, a)
         local X0, Y0, X1, Y1, X2, Y2, X3, Y3 = x0 * sc + gx, y0 * sc + gy, x1 * sc + gx, y1 * sc + gy, x2 * sc + gx,
             y2 * sc + gy, x3 * sc + gx, y3 * sc + gy
@@ -2535,7 +2370,6 @@ local Library = (function()
         writeV(o, 'PointD', X3, Y3)
         writeC(o, c)
     end
-
     local function gradH(x, y, w, h, c0, a0, c1, a1, steps)
         steps = steps or 12
         for i = 0, steps - 1 do
@@ -2544,7 +2378,6 @@ local Library = (function()
             fill((l - gx) / sc, y, (q - l) / sc, h, 0, mixc(c0, c1, t), mix(a0, a1, t))
         end
     end
-
     local function gradV(x, y, w, h, c0, a0, c1, a1, steps)
         steps = steps or 6
         for i = 0, steps - 1 do
@@ -2553,11 +2386,9 @@ local Library = (function()
             fill(x, (l - gy) / sc, w, (q - l) / sc, 0, mixc(c0, c1, t), mix(a0, a1, t))
         end
     end
-
     function F.glowH(x, y, w, h, r, c, a)
         for i = 1, 8 do fill(x, y, w * i / 8, h, r, c, a / 8) end
     end
-
     local function shadow(x, y, w, h, r, soft, a)
         soft = (soft or 16) * .5
         a = a or .29
@@ -2566,39 +2397,32 @@ local Library = (function()
             fill(x - d, y - d * .7, w + 2 * d, h + 2 * d, r + d, K.black, a * .32)
         end
     end
-
     local function pushClip(x, y, w, h)
         insert(clips, clip)
         clip = {max(clip[1], px(x * sc + gx)), max(clip[2], px(y * sc + gy)), min(clip[3], px((x + w) * sc + gx)),
             min(clip[4], px((y + h) * sc + gy))}
     end
     local function popClip() clip = remove(clips) end
-
     local function pushA(a)
         insert(alphas, alpha)
         alpha = alpha * a
     end
     local function popA() alpha = remove(alphas) end
-
     local function pushO(x, y)
         insert(offs, {gx, gy, sc})
         gx = gx + x * sc
         gy = gy + y * sc
     end
-
     local function popO()
         local o = remove(offs)
         gx, gy, sc = o[1], o[2], o[3]
     end
-
     local function pushScreen(X, Y, s)
         insert(offs, {gx, gy, sc})
         gx, gy, sc = X, Y, s
     end
-
     local tw, text, textR, textC, fitText, wrap
     do
-
         local function real(s) return max(8, px((s == 10 and T.small or s) * FONT.size * sc)) end
         local widths, widthN = {}, 0
         tw = function(t, s, ls)
@@ -2655,7 +2479,6 @@ local Library = (function()
             while #t > 0 and tw(t .. '...', s) > w do t = t:sub(1, -2) end
             return t .. '...'
         end
-
         wrap = function(t, w, s)
             local out = {}
             for part in (tostring(t) .. '\n'):gmatch('(.-)\n') do
@@ -2681,10 +2504,8 @@ local Library = (function()
             return out
         end
     end
-
     local picture, icon
     do
-
         ASSET = {icons = {crosshair = '000000000003ff300000000000000000000003ff300000000000000000000003ff300000000000000000000003ff300000000000000000000048bb840000000000000000006dffffffd6000000000000000afffebbefffa0000000000000affc400004cffa000000000006ffa00000000aff60000000000dfc0000000000cfd0000000004ff400000000004ff4000033338fe000000000000ef83333ffffbfb000000000000bfbffffffffbfb000000000000bfbffff33338fe000000000000ef8333300004ff400000000004ff4000000000dfc0000000000cfd00000000006ffa00000000aff600000000000affc400004cffa0000000000000afffebbefffa0000000000000006dffffffd600000000000000000048bb840000000000000000000003ff300000000000000000000003ff300000000000000000000003ff300000000000000000000003ff300000000000', sliders = '0000000000000000000000000000000000000000000000000000000000000000004bc81000000000000000000005ffffc000000009aaaaaaaaaa6dfffff6aaaa900effffffffff9ffffff8ffffe00788888888884cfffff588887000000000000004efffb00000000000000000000028a600000000000000013200000000000000000000006effa000000000000000011113fffff8111111111111100efff8fffffdafffffffffffe00efff8fffffdafffffffffffe0011113fffff8111111111111100000006effa0000000000000000000000132000000000000000000000000000000028a60000000000000000000003efffb00000007777777777775bfffff6777700efffffffffffadfffff8fffe009aaaaaaaaaaa6bfffff6aaa90000000000000004ffffd1000000000000000000004bc910000000000000000000000000000000000000000000000000000000000', warning = '000000000000000000000000000000000000001100000000000000000000000077000000000000000000000001ee100000000000000000000009ff90000000000000000000003ffff300000000000000000000bffffb00000000000000000004ffffff4000000000000000000dffffffd000000000000000006ffebbeff60000000000000001effc00cffe1000000000000008fffc00cfff800000000000002ffffc00cffff2000000000000affffc00cffffa000000000003fffffc00cfffff30000000000cfffffc00cfffffc0000000005ffffffd33dffffff500000000dffffffffffffffffd00000007fffffffebbefffffff7000001efffffffc00cfffffffe100009ffffffffc00cffffffff90002ffffffffffddffffffffff200bffffffffffffffffffffffb03cddddddddddddddddddddddc30000000000000000000000000000000000000000000000000000', bomb = '000000000000000000000000000000000000000000000000000000000000000000000000012000000000000000000000001bd20000000000000000000001bfe4000000000000000000001bfe4000000000001467630001bfe4000000000029ffffffe719fe400000000005efffffffffd4c400000000006ffffffffffffe300000000003ffffffffffffffd1000000000cfffffffffffffff8000000003ffffffffffffffffe000000008fffffffffffffffff40000000bfffffffffffffffff70000000cfffffffffffffffff80000000cfffffffffffffffff800000009fffffffffffffffff600000006fffffffffffffffff200000001efffffffffffffffb0000000007fffffffffffffff30000000000bfffffffffffff7000000000001bfffffffffff8000000000000007efffffffd5000000000000000016addca50000000000000000000000000000000000000', bolt = '00000000000000100000000000000000000000028000000000000000000000001d800000000000000000000000af700000000000000000000006ff60000000000000000000003fff5000000000000000000001dfff400000000000000000000bffff400000000000000000007fffff30000000000000000004ffffff2000000000000000002effffffbbbbbbb90000000000cffffffffffffff40000000009ffffffffffffff70000000005ffffffffffffffa00000000009999999affffffd1000000000000000003fffffe20000000000000000005fffff500000000000000000008ffff800000000000000000000afffb000000000000000000000cffd1000000000000000000000eff30000000000000000000002ff600000000000000000000004f9000000000000000000000006c000000000000000000000000720000000000000000000000001000000000000000', filter = '00000000000000000000000000000000000000000000000000000000000000000000000000000007bbbbbbbbbbbbbbbbbbbbbb7001cffffffffffffffffffffc10002dffffffffffffffffffd2000003effffffffffffffffe300000005ffffffffffffffff50000000007ffffffffffffff7000000000009ffffffffffff90000000000000bffffffffffb000000000000001dffffffffd10000000000000002effffffe2000000000000000003ffffff30000000000000000000bffffb00000000000000000000bffffb00000000000000000000bffffb00000000000000000000bffffb00000000000000000000bffffb00000000000000000000bffffb000000000000000000008ffffb0000000000000000000005dffb000000000000000000000018fb0000000000000000000000002700000000000000000000000000000000000000000000000000000000000000', aim = '00000000000270000000000000000000000002fb100000000000000000000003ffd30000000000000000000006fffe400000000000000000000affffe30000000000000000002ffffffd1000000000000000009fffffff800000000000000005ffffffffe0000000000000004efffffffff300000000000004effffffffff50000000000005ffffffffffff4000000000003fffffffffffff100000000000dffffffffffffa000000000005fffffffffffff200000000000affffffffffff7003800000000efffffffffffa006fd00000000fffffffffffc36cfff00000000ffffffffffffffffff00000000dffffffffffffffffd000000009ffffffffffffffffa000000004ffffffffffffffff4000000000bffffffffffffffc00000000002effffffffffffe2000000000003effffffffffe300000000000002bffffffffb2000000000000000039ceec93000000000', players = '000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003689986300000000000000018dffffffffd81000000000006effffffffffffe6000000001bffffffffffffffffb1000001cfffffffebbefffffffc10000cfffffff700018fffffffb0009fffffff70000008fffffff904fffffffe00000001efffffff4cfffffffb00000000bfffffffccfffffffb00000000bfffffffc4fffffffe00000001efffffff409fffffff80000008fffffff9000cfffffff810018fffffffb00001cfffffffebbefffffffc1000001bffffffffffffffffa1000000006effffffffffffe60000000000018dffffffffd710000000000000003689986300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000', world = '000000000000000003b100000033333333333000003efc100000ffffffffffc00003efffc10000ffffffffffc0003efffffc1000ffffffffffc003efffffffc100ffffffffffc03efffffffffc10ffffffffffc3efffffffffffc1ffffffffffcefffffffffffffbffffffffffc5ffffffffffffe3ffffffffffc05ffffffffffe30ffffffffffc005ffffffffe300ffffffffffc0005ffffffe30008888888888600005ffffe3000000000000000000005ffe300000000000000000000005e3000000bccccccccc9006cccccccccc30ffffffffffc008ffffffffff30ffffffffffc008ffffffffff30ffffffffffc008ffffffffff30ffffffffffc008ffffffffff30ffffffffffc008ffffffffff30ffffffffffc008ffffffffff30ffffffffffc008ffffffffff30ffffffffffc008ffffffffff30ffffffffffc008ffffffffff30efffffffffb008ffffffffff30', self = '00000000006bddb60000000000000000002dffffffd20000000000000002effffffffe200000000000000affffffffffa00000000000002ffffffffffff20000000000005ffffffffffff50000000000007ffffffffffff70000000000006ffffffffffff60000000000002ffffffffffff20000000000000bffffffffffb000000000000002effffffffe20000000000000003dffffffd30000000000000000017cffc710000000000000000000000000000000000000000000000000000000000000000036666666666666666300000008ffffffffffffffffff8000002ffffffffffffffffffff200005ffffffffffffffffffff500005ffffffffffffffffffff500002ffffffffffffffffffff200000bffffffffffffffffffb0000002effffffffffffffffe200000002dffffffffffffffd200000000018effffffffffe81000000000000159bdeedb9510000000', skins = '0000000000000000005beeb400000000000000000009ffffff8000000000000000008ffffffff500000000000000007ffffffffc00000000000000701effffffff00000000000009f506ffffffff1000000000009ffd109ffffffd000000000009ffffa009fffff700000000009ffffff9006effb00000000009ffffffffa1018a10000000009ffffffffffd40000000000009fffffffffffff800000000009fffffffffffffb10000000009fffffffffffffb10000000009fffffffffffffb10000000007fffffffffffffb10000000002fffffffffffffb100000000009ffffffffffffb100000000000efffffffffffb1000000000004fffffffffffb10000000000009ffffffffffb10000000000000efffffffffb100000000000004fffffffffa1000000000000009fffffffa40000000000000000dffffb610000000000000000007eb61000000000000000000000', gear = '0000000003eeeeee30000000000000000006ffffff60000000000000000008ffffff8000000000000000000affffffa000000000002eb5019ffffffff9105be20000afffeeffffffffffeefffa0003ffffffffffffffffffffff300cffffffffffffffffffffffc06ffffffffffb88cffffffffff66ffffffffe400004effffffff504effffff40000004ffffffe40002dffffb00000000cffffd200000bffff8000000008ffffb000000bffff8000000008ffffa000002dffffb00000000cffffd20004effffff40000004ffffffe406ffffffffe400004effffffff66ffffffffffc88cffffffffff50cffffffffffffffffffffffc003ffffffffffffffffffffff3000afffeeffffffffffeefff900002eb5019ffffffff9105be100000000000affffffa0000000000000000008ffffff80000000000000000006ffffff50000000000000000003eeeeee2000000000', configs = '000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001aeeeeeeeeeeeeeee700000000affffdcccccccccdff40000000fffff30000000006ffe2000000fffff3000004ee46fffc000000fffff3000005ff56ffff900000fffff3000005ff56ffffc00000fffff3000005ff56ffffc00000fffff3000005ff56ffffc00000fffff3000003aa36ffffc00000fffff9111111111bffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000ffffffffffffffffffffc00000bfffffffffffffffffff8000001bffffffffffffffffe9000000', undo = '00000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000008b000000000000000000000009fb00000000000000000000009ffb000000000000000000000afffb00000000000000000000affffc5555553000000000001bfffffffffffffe70000000001bfffffffffffffffc1000000001bffffd6666669effb0000000000afffb00000002dff60000000000affb000000002ffc000000000009fb000000000aff1000000000009b0000000008ff300000000000050000000009ff20000000000000000000000dfe00000000000000000000008ff9000000000000000000003affe2000000000006eeeeeeefffff50000000000006ffffffffffd400000000000005bbbbbbbb9500000000000000000000000000000000000000000000000000000000000000000000000000000000000000', redo = '000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000b8000000000000000000000000bf900000000000000000000000bff90000000000000000000000bfffa000000000000003555555dffffa000000000007efffffffffffffb100000001cfffffffffffffffb10000000bffe9666666dffffb100000006ffd20000000bfffa000000000cff200000000bffa0000000001ffa000000000bf900000000003ff8000000000b9000000000002ff900000000050000000000000efd000000000000000000000009ff800000000000000000000002effa30000000000000000000005fffffeeeeeee600000000000004dffffffffff600000000000000059bbbbbbbb50000000000000000000000000000000000000000000000000000000000000000000000000000000000000', search = '000000059ceeda610000000000000006dffffffffe81000000000001affffffefffffd30000000001cfffc620014afffe300000000afff6000000003dffd10000005fff400000000001dff9000000dff70000000000003fff200004ffd000000000000009ff800008ff7000000000000002ffc0000bff3000000000000000eff0000cff1000000000000000cff1000cff1000000000000000cff2000bff3000000000000000dff00008ff7000000000000002ffc00004ffc000000000000008ff800000dff60000000000002eff3000005ffe300000000001cffa0000000bffe5000000002cfff100000001cfffb5100039fffff9000000001bfffffddeffffefff90000000007efffffffff916fff900000000016adffeb720006fff900000000000000000000006fff900000000000000000000006fff900000000000000000000006ffe000000000000000000000006c6'}, white = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAB4CAYAAABb59j9AAADj0lEQVR42u3S4coYAhhA4U9EiIhFJiJENCJCRIgIEaIJESEiZBEiRISIEE2ICBEiQkSICJGFiBAhIkTkeMtN+PGcSzg9C/3XP9Xf1V/Vn9Uf1e/Vb9Wv1S/Vz9VP1Y/VD9X31XfVt9U31dfVV9WX1RfV59Vn1afVJ9XH1UfViurD6oPq/eq96t3qnert6q3qzeqN6vXqterV6pXq5eql6sXqher56rnq2eqZ6unqqerJ6onq8eqx6tHqkerh6qHqweqB6v7qvure6p7q7uquanl1Z3VHdXt1W3VrdUt1c3VTdWN1Q3V9dV11bXVNdXV1VXVldUV1eXXZTL60umQ+XzyfL5rPF87nC+bzsvl8fnXefD53Pp8zn8+ez2fN5zPn8xnV6fP5tPl86nw+ZT6fXJ00n0+sTpjPx8/n4+bzsfN5aXXMfD66Omo+Hzmfj5jPh8/nw6pD5/Mh8/ng+XzQfD5wPh8wn/ev9pvP+87nfebz3vN5r/m853zeo9p9Pu82n3edz7vM553n807zecdqh/m8/XxeMp+3m8/bVtvM562rrebzlvN5i/m8+XzerNp0Pm9SbTyfF8/njebzhvN5g2rRfF5/Pq83n9edz+vM57Xn81rVmvN5jfm8+nxebT6vOp9Xmc8rVyvN54UFoIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYa6P8X6H8BLUs56/R/X1IAAAAASUVORK5CYII=', black = 'iVBORw0KGgoAAAANSUhEUgAAALQAAAB4CAYAAABb59j9AAABuklEQVR42u3DgWYQAAAA0ZNEkiSRJEkkSRLJJIkkSSJJkkiSJJJkJjKTJJIkiSRJIkmSSJIkkiSJJEkiSZIxk/qPc48HicyEVpSJrSiTWlEmt6JMaUWZ2ooyrRVleivKjFaUma0os1pRZreizGlFmduKMq8VZX4ryoJWlIWtKItaURa3oixpRVnairKsFWV5K8qKVpSVrSgDrSirWlFWt6KsaUVZ24qyrhVlfSvKhlaUja0om1pRNreibGlF2dqKsq0VZXsryo5WlJ2tKLtaUXa3ouxpRdnbirKvFWV/K8qBVpSDrSiHWlEOt6IcaUU52opyrBVlsBVlqBXleCvKiVaU4VaUkVaUk60op1pRTreinGlFOduKcq4V5XwryoVWlIutKJdaUS63olxpRbnainKtFeV6K8qNVpSbrSi3WlFut6LcaUW524pyrxXlfivKg1aUh60oj1pRHreiPGlFedqK8qwV5XkryotWlJetKK9aUV63orxpRXnbivKuFeV9K8qHVpSPrSifWlE+t6J8aUX52oryrRXleyvKj1aUn60ov1pRfrei/GlFGW1FGWtFGW9F+duK8q+1/A9PaAhHrMXIjwAAAABJRU5ErkJggg=='}
         local P = {}
         P.xor = (bit32 and bit32.bxor) or (bit and bit.bxor) or function(a, b)
@@ -2717,7 +2538,6 @@ local Library = (function()
             return string.char(floor(v / 16777216) % 256, floor(v / 65536) % 256, floor(v / 256) % 256, v % 256)
         end
         function P.chunk(k, d) return P.u32(#d) .. k .. d .. P.u32(P.crc(k .. d)) end
-
         function P.png(mask, n, c)
             local col = string.char(round(c[1]), round(c[2]), round(c[3]))
             return F.png(n, n, function(x, y)
@@ -2725,7 +2545,6 @@ local Library = (function()
                 return col .. string.char(tonumber(mask:sub(at, at), 16) * 17)
             end)
         end
-
         function F.png(w, h, dot)
             local t = {}
             for y = 0, h - 1 do
@@ -2747,7 +2566,6 @@ local Library = (function()
             a = (a or 1) * alpha
             local X, Y = x * sc + gx, y * sc + gy
             a = a * seen(X, Y, w * sc, h * sc)
-
             local fresh = R.pics[key] == nil
             if fresh and R.picT == tick then a = 0 end
             local o = slot('Image', a)
@@ -2770,7 +2588,6 @@ local Library = (function()
             end
             return o.d.IsLoaded ~= false
         end
-
         local ICONN = 26
         icon = function(name, cx, cy, size, c, a)
             local m = ASSET.icons[name]
@@ -2801,10 +2618,8 @@ local Library = (function()
             end)
         end
     end
-
     local dt, now = 0, 0
     local AN = {}
-
     local function an(id)
         local a = AN[id]
         if not a then
@@ -2813,7 +2628,6 @@ local Library = (function()
         end
         return a
     end
-
     local function tween(id, to, ms, ease)
         local a = an(id)
         if a.to == nil then
@@ -2831,7 +2645,6 @@ local Library = (function()
         if a.t >= ms then a.v = to else a.v = mix(a.from, to, (ease or E.outCubic)(a.t / ms)) end
         return a.v
     end
-
     local function linear(id, to, ms)
         local a = an(id)
         if a.v == nil then a.v = to end
@@ -2839,7 +2652,6 @@ local Library = (function()
         if a.v < to then a.v = min(to, a.v + s) else a.v = max(to, a.v - s) end
         return a.v
     end
-
     local function expo(id, to, k)
         local a = an(id)
         if a.v == nil then a.v = to end
@@ -2847,7 +2659,6 @@ local Library = (function()
         if abs(a.v - to) < 1e-3 then a.v = to end
         return a.v
     end
-
     function F.settle(id, to, k)
         local a = an(id)
         if a.to == nil then
@@ -2863,7 +2674,6 @@ local Library = (function()
         if a.t > 2.2 then a.v = to else a.v = to + (a.v - to) * exp(-k * dt) end
         return a.v
     end
-
     local function jump(id, v)
         local a = an(id)
         a.v = v
@@ -2871,7 +2681,6 @@ local Library = (function()
         a.from = v
         a.t = 1e9
     end
-
     local function liveText(id, t, x, y, s, c, a, ls)
         t = tostring(t)
         a = a or 1
@@ -2895,28 +2704,22 @@ local Library = (function()
         if not ls then text(q.old or '', x, y, s, c, f < 1 and a * (1 - f) or 0) end
         return text(t, x, y, s, c, a * f, ls)
     end
-
     local M = {x = -999, y = -999, down = false, press = false, release = false, rpress = false, dbl = false,
         wheel = 0}
-
     local ui, ed, listen, save, notify
     local cap, layer, topL, topW, used, tip, ghost = nil, 0, 0, nil, false, nil, 0
     local W, H = 1920, 1080
-
     local LAY = {widget = -1, menu = 0, acct = 1, row = 2, list = 3, pick = 4, ask = 5, note = 9}
     local function mx() return (M.x - gx) / sc end
     local function my() return (M.y - gy) / sc end
-
     local function inside(x, y, w, h)
         local X, Y = x * sc + gx, y * sc + gy
         return M.x >= X and M.x < X + w * sc and M.y >= Y and M.y < Y + h * sc and M.x >= clip[1] and M.x < clip[3]
             and M.y >= clip[2] and M.y < clip[4]
     end
-
     local function hot(x, y, w, h)
         return not cap and ghost == 0 and layer == topL and alpha > .5 and inside(x, y, w, h)
     end
-
     local function press(h)
         if h and M.press then
             used = true
@@ -2924,7 +2727,6 @@ local Library = (function()
         end
         return false
     end
-
     function F.dragging(id, h)
         local k = 'dr' .. id
         if press(h) then
@@ -2933,7 +2735,6 @@ local Library = (function()
         end
         if cap == k then return M.down and 'move' or 'drop', mx(), my() end
     end
-
     local function rpress(h)
         if h and M.rpress then
             M.rpress = false
@@ -2941,12 +2742,10 @@ local Library = (function()
         end
         return false
     end
-
     local function say(h, t)
         if h and t then tip = str(t) end
     end
     function F.inRect(r) return r and M.x >= r[1] and M.x < r[1] + r[3] and M.y >= r[2] and M.y < r[2] + r[4] end
-
     local VK = {RMB = 2, MMB = 4, MB4 = 5, MB5 = 6, BACK = 8, TAB = 9, ENTER = 13, CAPS = 20, ESC = 27, SPACE = 32,
         PGUP = 33, PGDN = 34, END = 35, HOME = 36, LEFT = 37, UP = 38, RIGHT = 39, DOWN = 40, INS = 45, DEL = 46,
         ['NUM*'] = 106, ['NUM+'] = 107, ['NUM-'] = 109, ['NUM.'] = 110, ['NUM/'] = 111, LSHIFT = 160, RSHIFT = 161,
@@ -2971,19 +2770,15 @@ local Library = (function()
         end
         for i = 1, 24 do VK['F' .. i] = 111 + i end
     end
-
     local held, wait = {}, {}
-
     function F.isDown(vk)
         local ok, v = pcall(iskeypressed, vk)
         return ok and v and true or false
     end
-
     function F.keyDown(name)
         if listen then
             local r, b, fresh = listen.r, listen.b, listen.fresh
             listen = nil
-
             local own, user = r.k ~= 'menukey' and ui.keys[r.id] or nil, nil
             if not own then
                 for id, l in pairs(ui.keys) do
@@ -3051,7 +2846,6 @@ local Library = (function()
             end
         end
     end
-
     function F.stopEdit(keep)
         local e = ed
         if not e then return end
@@ -3063,7 +2857,6 @@ local Library = (function()
             if e.cancel then e.cancel() end
         end
     end
-
     function F.startEdit(id, s, o)
         F.stopEdit(true)
         s = tostring(s)
@@ -3072,7 +2865,6 @@ local Library = (function()
         return ed
     end
     function F.editing(id) return ed ~= nil and ed.id == id end
-
     function F.typeText(t)
         local e = ed
         if not e then return end
@@ -3088,7 +2880,6 @@ local Library = (function()
         e.t = 0
         if e.live then e.live(e.s) end
     end
-
     function F.typeKey(k, ctrl, shift)
         local e = ed
         if not e then return false end
@@ -3150,7 +2941,6 @@ local Library = (function()
             end
             return true
         end
-
         if ctrl and k == 'V' then
             local ok, v = pcall(function() return getclipboard() end)
             if ok and type(v) == 'string' then F.typeText((v:gsub('%s+', ' '))) end
@@ -3158,14 +2948,12 @@ local Library = (function()
         end
         return false
     end
-
     function F.drawEdit(x, y, w, size, c, right, rx, ry, rw, rh)
         local e = ed
         e.seen = true
         local full, cx = tw(e.s, size), tw(e.s:sub(1, e.b), size)
         e.t = e.t + dt * 1000
         e.rect = {rx * sc + gx, ry * sc + gy, rw * sc, rh * sc}
-
         local a0 = 0
         if full > w then
             a0 = min(e.scroll, #e.s)
@@ -3208,13 +2996,10 @@ local Library = (function()
         fill(ox + cx, y - size + 1, 1, size + 2, 0, K.white, e.t % 1060 < 530 and .9 or 0)
         popClip()
     end
-
     local acc = {214, 112, 145}
     local saved = {}
-
     local Item = {}
     Item.__index = Item
-
     function Item:get()
         if self.read then
             local v = F.try(self.read)
@@ -3223,14 +3008,11 @@ local Library = (function()
         end
         return ui.values[self.id]
     end
-
     local steps, redo = {}, {}
     F.act = 0
-
     function F.entry(r, what, old, i)
         local e = {r = r, what = what, i = i, old = copy(old)}
         if what == 'v' and r.snap then e.back = F.try(r.snap) end
-
         if r.read and r.home then
             e.tabs = {}
             for _, q in ipairs(ui.order) do
@@ -3239,7 +3021,6 @@ local Library = (function()
         end
         return e
     end
-
     function F.log(r, what, old, i)
         if not F.live or F.quietLog or r.k == 'preview' or r.k == 'part' then return end
         local l = steps[#steps]
@@ -3254,7 +3035,6 @@ local Library = (function()
         end
         insert(l, F.entry(r, what, old, i))
     end
-
     function F.now(e)
         if e.what == 'c' then
             return (ui.colors[e.r.id] or {})[e.i]
@@ -3263,7 +3043,6 @@ local Library = (function()
         end
         return e.r:get()
     end
-
     local function alike(a, b)
         if type(a) ~= 'table' or type(b) ~= 'table' then return a == b end
         for k, v in pairs(a) do
@@ -3274,7 +3053,6 @@ local Library = (function()
         end
         return true
     end
-
     function F.undo(back)
         local from, to = back and steps or redo, back and redo or steps
         local name = nil
@@ -3315,12 +3093,10 @@ local Library = (function()
         end
         notify({title = back and 'Undone' or 'Done again', text = str(name.text), time = 1800, tag = 'undo'})
     end
-
     function F.forgetSteps()
         while #steps > 0 do remove(steps) end
         redo = {}
     end
-
     function F.pair(r, v)
         local function fit(q, lo, hi)
             q = clamp(tonumber(q) or lo, lo, hi)
@@ -3329,15 +3105,12 @@ local Library = (function()
             end
             return q
         end
-
         v = type(v) == 'table' and v or {}
         if r.k == 'pad' or r.k == 'curve' then return {fit(v[1], r.min, r.max), fit(v[2], r.min, r.max)} end
         local a, b = fit(v[1], r.min, r.max), fit(v[2] or r.max, r.min, r.max)
         return {min(a, b), max(a, b)}
     end
-
     F.NUMS = {slider = true, stepper = true, dial = true}
-
     function Item:set(v, quiet)
         if self.k == 'range' or self.k == 'pad' or self.k == 'curve' then
             v = F.pair(self, v)
@@ -3369,9 +3142,7 @@ local Library = (function()
         F.live = live
         return self
     end
-
     function F.level(q) return q == true and 1 or tonumber(q) or 0 end
-
     function Item:pick(name)
         if not self.multi then return self:set(name) end
         local v = copy(self:get())
@@ -3386,7 +3157,6 @@ local Library = (function()
         end
         return self:set(v)
     end
-
     function Item:active()
         if F.locked(self) then return false end
         if self.k == 'keys' then
@@ -3405,18 +3175,15 @@ local Library = (function()
         end
         return not any
     end
-
     function Item:setText(t)
         self.text = t
         if self.edit and type(t) ~= 'function' then ui.values[self.id] = t end
         return self
     end
-
     function Item:setTip(t)
         self.tip = t
         return self
     end
-
     function Item:setOptions(o)
         self.options = o
         local d = F.PO.list.open
@@ -3426,28 +3193,23 @@ local Library = (function()
         end
         return self
     end
-
     function Item:show(on)
         self.off = on == false
         return self
     end
-
     function Item:lock(why)
         self.locked = why == nil or why
         return self
     end
-
     function Item:setBadge(t)
         self.badge = t
         return self
     end
-
     function F.locked(r)
         local l = r.locked
         if type(l) == 'function' then l = F.try(l) end
         return l or false
     end
-
     function Item:settings()
         if not self.sub then
             local st = assign({}, self.home and self.home.steps or {})
@@ -3457,7 +3219,6 @@ local Library = (function()
         end
         return self.sub
     end
-
     function Item:addKey(key, mode)
         mode = mode or 'toggle'
         local a = ui.keys[self.id]
@@ -3482,7 +3243,6 @@ local Library = (function()
         save()
         return self
     end
-
     function Item:addColor(name, c)
         self.colors = assign({}, self.colors or {})
         insert(self.colors, {name = name, color = c})
@@ -3503,13 +3263,11 @@ local Library = (function()
         insert(a, {c[1], c[2], c[3], c[4] or 1})
         return self
     end
-
     function Item:getColor(i)
         local c = (ui.colors[self.id] or {})[i or 1]
         if c then return Color3.fromRGB(round(c[1]), round(c[2]), round(c[3])), c[4] end
     end
     local uid, TAKEN, IDS = 0, {}, setmetatable({}, {__mode = 'k'})
-
     function F.numOf(o)
         if not IDS[o] then
             uid = uid + 1
@@ -3517,13 +3275,11 @@ local Library = (function()
         end
         return IDS[o]
     end
-
     function F.slug(t)
         t = tostring(str(t) or ''):lower():gsub('[^%w]+', '_'):gsub('^_+', ''):gsub('_+$', '')
         if t == '' then return 'item' end
         return t
     end
-
     function F.full4(list)
         local o = {}
         for i, c in ipairs(list or {}) do
@@ -3532,12 +3288,9 @@ local Library = (function()
         end
         return o
     end
-
     local Rows = {}
     Rows.__index = Rows
-
     function F.newRows(card, steps) return setmetatable({rows = {}, card = card, steps = steps or {}}, Rows) end
-
     function Rows:add(kind, o)
         local r = setmetatable(assign({k = kind, e = 1}, o or {}), Item)
         uid = uid + 1
@@ -3592,14 +3345,12 @@ local Library = (function()
     end
     local function with(d, o) return assign({}, d, o or {}) end
     function Rows:toggle(o) return self:add('toggle', with({value = false}, o)) end
-
     function Rows:slider(o)
         local r = self:add('slider', with({min = 0, max = 100, value = o.min or 0}, o))
         if not r.read then ui.values[r.id] = clamp(ui.values[r.id], r.min, r.max) end
         return r
     end
     function F.optName(q) return tostring(type(q) == 'table' and q.text or q) end
-
     function F.optList(r)
         local l = {}
         for i, q in ipairs(r.options) do
@@ -3608,7 +3359,6 @@ local Library = (function()
         end
         return l
     end
-
     function Rows:dropdown(o)
         o = with({}, o)
         if o.multi then
@@ -3630,7 +3380,6 @@ local Library = (function()
     function Rows:section(t) return self:add('section', type(t) == 'table' and t or {text = t}) end
     function Rows:keys(o) return self:add('keys', o) end
     function Rows:colors(o) return self:add('colors', o) end
-
     function Rows:range(o)
         o = with({min = 0, max = 100}, o)
         o.value = F.pair({min = o.min, max = o.max, step = o.step}, o.value or {o.min, o.max})
@@ -3638,7 +3387,6 @@ local Library = (function()
         if not r.read then ui.values[r.id] = F.pair(r, ui.values[r.id]) end
         return r
     end
-
     function Rows:pad(o)
         o = with({min = 0, max = 1, decimals = 2, h = 110}, o)
         local m = (o.min + o.max) / 2
@@ -3647,7 +3395,6 @@ local Library = (function()
         if not r.read then ui.values[r.id] = F.pair(r, ui.values[r.id]) end
         return r
     end
-
     function Rows:curve(o)
         o = with({min = .05, max = .95, step = .01, decimals = 2, h = 132, names = {'Pull', 'Distance'},
             presets = {{'Soft', .5, .25}, {'Straight', .5, .5}, {'Strong', .35, .7}}}, o)
@@ -3658,26 +3405,20 @@ local Library = (function()
         if not r.read then ui.values[r.id] = F.pair(r, ui.values[r.id]) end
         return r
     end
-
     function Rows:progress(o) return self:add('progress', o) end
-
     function Rows:graph(o) return self:add('graph', with({h = 64, every = .1}, o)) end
-
     function F.number(self, k, o)
         local r = self:add(k, o)
         if not r.read then ui.values[r.id] = clamp(ui.values[r.id], r.min, r.max) end
         return r
     end
-
     function Rows:stepper(o)
         return F.number(self, 'stepper', with({min = 0, max = 100, step = 1, value = o.min or 0}, o))
     end
-
     function Rows:dial(o)
         return F.number(self, 'dial', with({min = 0, max = 360, step = 1, wrap = o.max == nil, value = o.min or 0},
             o))
     end
-
     function F.many(self, k, o)
         o = with({}, o)
         local v = {}
@@ -3693,17 +3434,12 @@ local Library = (function()
         o.multi = true
         return self:add(k, o)
     end
-
     function Rows:chips(o) return F.many(self, 'chips', o) end
-
     function Rows:figure(o) return F.many(self, 'figure', with({options = F.PARTS}, o)) end
-
     function Rows:note(o) return self:add('note', type(o) == 'table' and o or {text = o}) end
-
     function Rows:stats(o) return self:add('stats', o) end
     function Rows:space(h) return self:add('space', {h = h or 6}) end
     function Rows:custom(o) return self:add('custom', with({h = 32}, o)) end
-
     function Rows:group(when)
         local r = self:add('group', {when = when})
         local g = F.newRows(self.card, self.steps)
@@ -3711,7 +3447,6 @@ local Library = (function()
         g.row = r
         return g
     end
-
     function Rows:tabs(o)
         local r = self:add('tabs', with({value = 1, options = o.names}, o))
         r.pages = {}
@@ -3726,45 +3461,35 @@ local Library = (function()
         a.row = r
         return a
     end
-
     local PO = {acct = {}, row = {}, list = {}, pick = {}, ask = {}}
     F.PO = PO
     local openRow, openPick, openList, openOptions, drawRows
-
     local function hov(id, h) return tween('th' .. id, h and 1 or 0, T.text) end
-
     local function switchText(id, on, h)
         return mixc(K.dim, K.text, max(linear('tl' .. id, on and 1 or 0, T.toggle), hov(id, h)))
     end
-
     function F.rowPress(h) return F.calm and not used and press(h) end
-
     function F.onAcc() return acc[1] * .3 + acc[2] * .59 + acc[3] * .11 > 185 and {28, 28, 28} or K.knob end
-
     function F.tick(x, y, c, a)
         line(x - 3.5, y, x - 1, y + 2.5, c, a, 1.5)
         line(x - 1, y + 2.5, x + 3.5, y - 2.5, c, a, 1.5)
     end
-
     function F.chosen(l, all, w)
         if #l == all and all > 2 then return 'All' end
         local t = concat(l, ', ')
         if #l < 2 or tw(t, 10) <= w then return fitText(t, 10, w) end
         return fitText(l[1], 10, w - tw(' +' .. (#l - 1), 10)) .. ' +' .. (#l - 1)
     end
-
     function F.drawSwitch(id, right, cy, on)
         local c, e = linear('tg' .. id, on and 1 or 0, T.toggle), expo('tk' .. id, on and 1 or 0, T.switchK)
         local x = right - 28
         local kx, r = x + 9 + 10 * e, 4 + 2 * e
-
         fill(x, cy - 9, 28, 18, 9, mixc(K.track, acc, c))
         local m = 4 * e * (1 - e)
         local kw, kh = r + 2.6 * m, r - .7 * m
         fill(kx - kw - 1.5, cy - kh - 1.5, 2 * kw + 3, 2 * kh + 3, kh + 1.5, K.black, .16)
         fill(kx - kw, cy - kh, 2 * kw, 2 * kh, kh, mixc(K.rest, F.onAcc(), e))
     end
-
     function F.drawSlider(id, x, cy, w, v, lo, hi, put)
         local h = hot(x - 6, cy - 9, w + 12, 18)
         if press(h) then cap = 'sl' .. id end
@@ -3779,11 +3504,8 @@ local Library = (function()
         disc(kx, cy, 5 + e, K.knob)
         return drag
     end
-
     function F.fieldBox(x, y, w, h, e) panel(x, y, w, h, T.rField, K.field, mixc(K.soft, mixc(K.bg, acc, .6), e)) end
-
     function F.hoverBox(x, y, w, h, r, e) panel(x, y, w, h, r, K.field, K.soft, e) end
-
     function F.segments(id, x, y, w, h, opts, cu, put, tipText)
         panel(x, y, w, h, T.rBox, K.field, K.soft)
         local n = #opts
@@ -3800,7 +3522,6 @@ local Library = (function()
             say(hv, tipText)
         end
     end
-
     function F.drawButton(id, x, y, w, h, caption, live, o)
         local hv = live ~= false and hot(x, y, w, h)
         local hit = false
@@ -3826,7 +3547,6 @@ local Library = (function()
         if rp.t then rp.t = rp.t + dt * 1000 end
         panel(x + p, y + p, w - 2 * p, h - 2 * p, T.rBox, mixc(K.pill, K.item, b),
             mixc(K.soft, mixc(K.bg, o and o.hold and o.danger and K.bad or acc, .43), b))
-
         local t = clamp((rp.t or 1e9) / T.ripple)
         local rx = rp.x or 0
         local l, q = max(1, rx - w * t), min(w - 1, rx + w * t)
@@ -3862,13 +3582,10 @@ local Library = (function()
         end
         return hit
     end
-
     function F.keyName(k) return k and tostring(ui.keyNames[k] or k) or 'None' end
-
     function F.chipW(b, least)
         return max(least or 22, tw((listen and listen.b == b) and '...' or F.keyName(b.key), 10) + 12)
     end
-
     function F.keyChip(r, b, x, cy, least)
         local waits = listen and listen.b == b
         local lab, w = waits and '...' or F.keyName(b.key), F.chipW(b, least)
@@ -3888,14 +3605,12 @@ local Library = (function()
         return w
     end
     local MAXDOTS = 6
-
     function F.putColor(r, i, c)
         F.log(r, 'c', ui.colors[r.id][i], i)
         ui.colors[r.id][i] = c
         save()
         if r.recolor then F.try(r.recolor, i, c) end
     end
-
     function F.cycle()
         local h = now * .12 % 1
         for id, l in pairs(ui.colors) do
@@ -3912,13 +3627,11 @@ local Library = (function()
             end
         end
     end
-
     function F.extrasW(r)
         local c, k = #(ui.colors[r.id] or {}), ui.keys[r.id] or {}
         return min(c, MAXDOTS) * 16 + (c > MAXDOTS and 20 or 0) + (#k > 0 and F.chipW(k[1]) + 4 + (#k > 1 and 20 or 0)
             or 0) + 10
     end
-
     function F.extras(r, x, cy, left)
         local cols, keys = ui.colors[r.id] or {}, ui.keys[r.id] or {}
         if #cols > MAXDOTS then
@@ -3961,7 +3674,6 @@ local Library = (function()
         end
         for i = n, 1, -1 do x = x - F.keyChip(r, keys[i], x, cy) - 4 end
     end
-
     function F.gear(r, left, cy, at)
         if not r.sub then return 0 end
         local open = PO.row.open and PO.row.open.r == r
@@ -3978,9 +3690,7 @@ local Library = (function()
         say(gh, 'More settings.')
         return 1
     end
-
     local GN = 48
-
     function F.sample(s, read, every)
         if not s.l then
             s.l = {}
@@ -3996,7 +3706,6 @@ local Library = (function()
         s.f = clamp(s.t / every)
         return s.l[#s.l] or 0
     end
-
     function F.plot(id, s, x, y, w, h, c, lo, hi)
         local l = s.l
         local n, top, low = #l, hi, lo
@@ -4043,14 +3752,11 @@ local Library = (function()
             line(x0, y0, x1, y1, c, on and f or 0, 1.4)
         end
     end
-
     local rowsH
     local stepRows
-
     F.cw = 279
     local ROWZ = 400
     do
-
         local function label(r, g, c, stop, ty)
             local b = r.badge and tostring(str(r.badge)) or ''
             local bw = b ~= '' and tw(b, 10) + 10 or 0
@@ -4107,7 +3813,6 @@ local Library = (function()
                 end})
             end
         end
-
         function DRAW.dropdown(r, g)
             local w = r.width and clamp(r.width, 60, 150) or clamp(g.R - g.lx - tw(str(r.text) or '',
                 12) - (r.sub and 38 or 16), 75, 108)
@@ -4184,7 +3889,6 @@ local Library = (function()
                 end})
             end
         end
-
         function F.push(r, key)
             if not r.click then return end
             local function go()
@@ -4226,7 +3930,6 @@ local Library = (function()
             say(g.hv and not tip, r.tip)
         end
         function DRAW.space() end
-
         function DRAW.range(r, g)
             local v, id = r:get(), 'sl' .. r.uid
             local ty, cy, w, span = g.Y + 20, g.Y + 34, g.R - g.L, max(1e-9, r.max - r.min)
@@ -4287,7 +3990,6 @@ local Library = (function()
                 end})
             end
         end
-
         function DRAW.pad(r, g)
             local v, id, span = r:get(), 'sl' .. r.uid, max(1e-9, r.max - r.min)
             local y, w, h = g.Y + 28, g.R - g.L, F.tall(r)
@@ -4314,7 +4016,6 @@ local Library = (function()
             disc(px_, py, 5 + e, K.knob)
             say(hv, r.tip or 'Drag it. Double-click: back to the start.')
         end
-
         function F.curve(v, x)
             x = clamp(x)
             local bx, by = v[1], v[2]
@@ -4354,7 +4055,6 @@ local Library = (function()
                     a.y = near and my() - by or 0
                 end
             end
-
             if cap == id then
                 local nx, ny = (mx() - a.x - x0) / iw, (y0 - my() + a.y) / ih
                 if abs(nx - ny) < .03 then
@@ -4393,7 +4093,6 @@ local Library = (function()
             disc(bx, by, 9 + 4 * e, acc, .12 + .10 * e)
             disc(bx, by, 6.5 + e, mixc(K.bg, acc, .55))
             disc(bx, by, 4.6 + e, K.knob)
-
             local lv = r.live and tonumber(F.try(r.live))
             local z = tween('cvl' .. r.uid, lv and 1 or 0, 180)
             if lv then a.lv = clamp(lv) end
@@ -4427,7 +4126,6 @@ local Library = (function()
                 r.color and str(r.color) or acc, r.min, r.max)
             say(g.hv, r.tip)
         end
-
         function DRAW.custom(r, g)
             local ok, e = pcall(r.draw, g.x, g.Y, F.cw, g.h, r)
             if not ok then
@@ -4470,7 +4168,6 @@ local Library = (function()
                     a.t = 0
                     r:set(v + d * by)
                 end
-
                 if cap == id and M.down then
                     a.t = (a.t or 0) + dt * 1000
                     while a.t > 380 do
@@ -4522,7 +4219,6 @@ local Library = (function()
             text(shown(r, v), g.lx, g.Y + 53, 12, K.val)
             say(g.hv, r.tip)
         end
-
         function F.chipsOf(r)
             local x, y, l = 0, 0, {}
             for i, o in ipairs(r.options) do
@@ -4555,35 +4251,168 @@ local Library = (function()
             end
             say(g.hv, r.tip)
         end
-
         F.LEVELS = {{'Low', {240, 204, 109}}, {'Medium', {246, 140, 62}}, {'Max', {235, 72, 84}}}
         F.PARTS = {'Head', 'Neck', 'Chest', 'Stomach', 'Pelvis', 'Left Arm', 'Right Arm', 'Left Leg', 'Right Leg'}
-        F.BODY = {Head = {-11, 0, 22, 22, 11}, Neck = {-5, 23, 10, 6, 2}, Chest = {-19, 30, 38, 34, 7},
-            Stomach = {-16, 65, 32, 20, 4}, Pelvis = {-17, 86, 34, 14, 5}, ['Left Arm'] = {-32, 31, 11, 56, 5},
-            ['Right Arm'] = {21, 31, 11, 56, 5}, ['Left Leg'] = {-17, 101, 16, 62, 6},
-            ['Right Leg'] = {1, 101, 16, 62, 6}}
+        F.BODY = {
+            Head = {{'d', 0, 15.4, 15.2}, box = {-15, 0, 30, 31}},
+            Neck = {box = {-7, 30, 14, 6}},
+            Chest = {{'f', -29.6, 35.8, 59.2, 22.5, 9}, {'f', -13.9, 50, 27.8, 22, 0}, box = {-29.6, 35, 59.2, 37}},
+            Stomach = {{'f', -13.9, 71.5, 27.8, 17, 0}, box = {-13.9, 72, 27.8, 16}},
+            Pelvis = {{'f', -13.9, 88, 27.8, 14, 0}, box = {-13.9, 88, 27.8, 14}},
+            ['Left Arm'] = {{'f', -29.6, 50, 11.4, 51.8, 5.7}, box = {-29.6, 58, 11.4, 44}},
+            ['Right Arm'] = {{'f', 18.2, 50, 11.4, 51.8, 5.7}, box = {18.2, 58, 11.4, 44}},
+            ['Left Leg'] = {{'f', -13.9, 95, 12.2, 61.8, 5.8}, box = {-13.9, 102, 12.2, 55}},
+            ['Right Leg'] = {{'f', 1.7, 95, 12.2, 61.8, 5.8}, box = {1.7, 102, 12.2, 55}},
+        }
+        F.BODYHIT = {'Head', 'Neck', 'Left Arm', 'Right Arm', 'Chest', 'Stomach', 'Pelvis', 'Left Leg', 'Right Leg'}
+        F.BODYORDER = {'Left Arm', 'Right Arm', 'Left Leg', 'Right Leg', 'Pelvis', 'Stomach', 'Neck', 'Chest', 'Head'}
+        do
+            function F.bodyOf(ox, oy)
+                local B = {}
+                for name, list in pairs(F.BODY) do
+                    local out = {}
+                    for i, s in ipairs(list) do
+                        out[i] = s[1] == 'd' and {'d', ox + s[2], oy + s[3], s[4]}
+                            or {'f', ox + s[2], oy + s[3], s[4], s[5], s[6]}
+                    end
+                    local b = list.box
+                    out.box = {ox + b[1], oy + b[2], b[3], b[4]}
+                    B[name] = out
+                end
+                return B
+            end
+            function F.artPart(art, o, c, ax, ay, u, a, g)
+                local p = o and art.parts[o]
+                if not p then
+                    slot('Image', 0)
+                    return
+                end
+                local q = {px(c[1] / 6) * 6, px(c[2] / 6) * 6, px(c[3] / 6) * 6}
+                local key = 'fa' .. o .. q[1] .. ',' .. q[2] .. ',' .. q[3]
+                picture(key, ax + p[1] * u - g, ay + p[2] * u - g, p[3] * u + 2 * g, p[4] * u + 2 * g, a, function()
+                    local s = art.png[key]
+                    if not s then
+                        local d, w, cr, cg, cb = art.d[o], p[3], min(255, q[1]), min(255, q[2]), min(255, q[3])
+                        s = F.png(w, p[4], function(x, y)
+                            local v = d:byte(y * w + x + 1)
+                            local k = .38 + .62 * (v % 16) / 15
+                            return string.char(round(cr * k), round(cg * k), round(cb * k), floor(v / 16) * 17)
+                        end)
+                        art.png[key] = s
+                    end
+                    return s
+                end)
+            end
+            function F.drawPart(list, c, a, g)
+                for _, s in ipairs(list) do
+                    if s[1] == 'd' then disc(s[2], s[3], s[4] + g, c, a)
+                    else fill(s[2] - g, s[3] - g, s[4] + 2 * g, s[5] + 2 * g, s[6] + g, c, a) end
+                end
+            end
+        end
         function DRAW.figure(r, g)
-            local v, cx, Y, got, over = r:get(), g.R - 58, g.Y + 8, {}, nil
+            local A = r.art and true or false
+            local FH, PW = A and 280 or 157, A and (g.R - g.L) or 92
+            local v, got, over = r:get(), {}, nil
+            local cx, Y = A and (g.L + g.R) / 2 or g.R - PW / 2 - 12, A and g.Y + 40 or g.Y + 8
             for _, o in ipairs(r.options) do
                 if v[o] then insert(got, o) end
             end
-            label(r, g, mixc(K.mid, K.lift, hov(r.uid, g.hv)), cx - 50, g.Y + 22)
-            for _, o in ipairs(r.options) do
-                local b, id = F.BODY[o], 'bo' .. r.uid .. o
-                local hv = hot(cx + b[1] - 1, Y + b[2], b[3] + 2, b[4] + 1)
-                local on, e, c = tween(id, v[o] and 1 or 0, T.hover), hov(id, hv), acc
-                if hv then over = o end
-                if r.levels then
-                    local s = an('bl' .. id)
-                    if v[o] then s.to = clamp(F.level(v[o]), 1, #r.levels) end
-                    local q = clamp(expo('bq' .. id, s.to or 1, 18), 1, #r.levels)
-                    local i = min(floor(q), max(1, #r.levels - 1))
-                    c = mixc(r.levels[i][2], r.levels[min(i + 1, #r.levels)][2], q - i)
-                end
-                fill(cx + b[1], Y + b[2], b[3], b[4], b[5], mixc(mixc(K.track, K.low, e * .45), c,
-                    on * (.82 + .18 * e)))
-                if press(hv) then r:pick(o) end
+            local has = {}
+            for _, o in ipairs(r.options) do has[o] = true end
+            local B = F.bodyOf(cx, Y)
+            local live = r.live and F.try(r.live) or nil
+            if live and not (has[live] and B[live]) then live = nil end
+            local pulse = .5 + .5 * math.sin(os.clock() * 6)
+            if A then
+                panel(g.L, g.Y + 32, PW, FH + 16, T.rBox, mixc(K.card, K.field, .55), mixc(K.card, K.line, .85))
+            else
+                panel(cx - PW / 2, g.Y + 2, PW, g.h - 6, T.rBox, mixc(K.card, K.field, .55), mixc(K.card, K.line, .85))
             end
+            fill(cx - 19, Y + FH + 1, 38, 3, 1.5, K.black, .3)
+            label(r, g, mixc(K.mid, K.lift, hov(r.uid, g.hv)), A and g.R or cx - PW / 2 - 4, g.Y + 22)
+            local art, u, ax, ay = r.art, 1, 0, 0
+            if art then
+                if not art.d then
+                    art.d, art.png = {}, {}
+                    for name, p in pairs(art.parts) do art.d[name] = base64decode(p[5]) end
+                end
+                u = FH / art.h
+                ax, ay = cx - art.w * u / 2, Y
+                if hot(ax, ay, art.w * u, art.h * u) then
+                    local i0, j0 = floor((mx() - ax) / u), floor((my() - ay) / u)
+                    for _, o in ipairs(F.BODYHIT) do
+                        local p = art.parts[o]
+                        if p and has[o] then
+                            local i, j = i0 - p[1], j0 - p[2]
+                            if i >= 0 and j >= 0 and i < p[3] and j < p[4] and art.d[o]:byte(j * p[3] + i + 1) >= 48 then
+                                over = o
+                                break
+                            end
+                        end
+                    end
+                end
+            else
+                for _, o in ipairs(F.BODYHIT) do
+                    local b = B[o].box
+                    if not over and has[o] and hot(b[1], b[2], b[3], b[4]) then over = o end
+                end
+            end
+            local cols, liveC, arts = {}, acc, {}
+            for _, o in ipairs(F.BODYORDER) do
+                if has[o] then
+                    local id, c = 'bo' .. r.uid .. o, acc
+                    if r.levels then
+                        local s = an('bl' .. id)
+                        if v[o] then s.to = clamp(F.level(v[o]), 1, #r.levels) end
+                        local q = clamp(expo('bq' .. id, s.to or 1, 18), 1, #r.levels)
+                        local i = min(floor(q), max(1, #r.levels - 1))
+                        c = mixc(r.levels[i][2], r.levels[min(i + 1, #r.levels)][2], q - i)
+                    end
+                    local on, e = tween(id, v[o] and 1 or 0, T.hover), hov(id, over == o)
+                    cols[o] = mixc(mixc(K.track, K.low, e * .35), c, on * (.85 + .15 * e))
+                    if live == o then liveC = c end
+                    if art then
+                        local lv = r.levels and r.levels[clamp(an('bl' .. id).to or 1, 1, #r.levels)][2] or acc
+                        arts[o] = {on = on, e = e, c = lv}
+                    end
+                end
+            end
+            if art then
+                local lp = live and art.parts[live]
+                if lp then
+                    F.artPart(art, live, mixc(liveC, K.white, .5), ax, ay, u, .3 + .4 * pulse, 2)
+                else
+                    F.artPart(art, nil, K.white, ax, ay, u, 0, 0)
+                end
+                local base = mixc(K.track, K.low, .55)
+                for _, o in ipairs(F.BODYORDER) do
+                    local q = arts[o]
+                    if q and art.parts[o] then
+                        F.artPart(art, o, base, ax, ay, u, 1, 0)
+                        F.artPart(art, o, q.c, ax, ay, u, q.on * (.88 + .12 * q.e), 0)
+                        F.artPart(art, o, K.white, ax, ay, u, q.e * .22, 0)
+                    end
+                end
+                if lp then disc(ax + (lp[1] + lp[3] / 2) * u, ay + (lp[2] + lp[4] / 2) * u, 2.5, K.white) end
+            else
+                if live then F.drawPart(B[live], mixc(liveC, K.white, .5), .25 + .35 * pulse, 2.5) end
+                for _, o in ipairs(F.BODYORDER) do
+                    if has[o] then F.drawPart(B[o], cols[o], 1, 0) end
+                end
+                if live then
+                    local b = B[live].box
+                    disc(b[1] + b[3] / 2, b[2] + b[4] / 2, 2.5, K.white)
+                end
+            end
+            if over and press(true) then r:pick(over) end
+            local lf = tween('bL' .. r.uid, live and 1 or 0, T.hover)
+            if r.live then
+                local sy = A and g.Y + g.h - 17 or g.Y + g.h - 45
+                disc(g.L + 4, sy - 3.5, 3.5, mixc(K.track, liveC, lf))
+                text(live and ('Aiming at ' .. live) or 'Not aiming', g.L + 14, sy, 10, mixc(K.low, K.text, lf))
+            end
+            local bx = A and g.R - 54 or g.L
             local all = #got == #r.options
             if r.levels then
                 local n = #r.levels
@@ -4592,17 +4421,22 @@ local Library = (function()
                     for _, o in ipairs(r.options) do
                         if F.level(v[o]) == n + 1 - i then insert(names, o) end
                     end
-                    local y, f = g.Y + 44 + 30 * (i - 1), tween('bt' .. r.uid .. i, #names > 0 and 1 or 0, T.hover)
-                    disc(g.L + 4, y - 3.5, 3.5, mixc(K.track, q[2], .35 + .65 * f))
-                    text(q[1], g.L + 14, y, 10, mixc(K.low, K.text, f))
-                    text(fitText(concat(names, ', '), 10, 112), g.L + 14, y + 13, 10, K.low)
+                    local f = tween('bt' .. r.uid .. i, #names > 0 and 1 or 0, T.hover)
+                    local x, y, nw = g.L, g.Y + 44 + 30 * (i - 1), 112
+                    if A then
+                        nw = (PW - 12) / n - 16
+                        x, y = g.L + (nw + 22) * (i - 1), g.Y + FH + 66
+                    end
+                    disc(x + 4, y - 3.5, 3.5, mixc(K.track, q[2], .35 + .65 * f))
+                    text(q[1], x + 14, y, 10, mixc(K.low, K.text, f))
+                    text(fitText(#names > 0 and concat(names, ', ') or '-', 10, nw), x + 14, y + 13, 10, K.low)
                 end
-                if F.drawButton('ba' .. r.uid, g.L, g.Y + 145, 54, 24, 'All', not all) then
+                if F.drawButton('ba' .. r.uid, bx, g.Y + g.h - 33, 54, 24, 'All', not all) then
                     local s = copy(v)
                     for _, o in ipairs(r.options) do s[o] = s[o] or 1 end
                     r:set(s)
                 end
-                if not r.least and F.drawButton('bn' .. r.uid, g.L + 60, g.Y + 145, 54, 24, 'None', #got > 0) then
+                if not r.least and F.drawButton('bn' .. r.uid, g.L + 60, g.Y + g.h - 33, 54, 24, 'None', #got > 0) then
                     r:set({})
                 end
                 local q = over and r.levels[F.level(v[over])]
@@ -4615,8 +4449,8 @@ local Library = (function()
                 text((l[i] or '') .. (i == 4 and #l > 4 and ' ...' or ''), g.L, g.Y + 28 + 14 * i, 10,
                     over and K.text or K.low)
             end
-            if F.drawButton('ba' .. r.uid, g.L, g.Y + 145, 54, 24, 'All', not all) then r:set(copy(r.options)) end
-            if not r.least and F.drawButton('bn' .. r.uid, g.L + 60, g.Y + 145, 54, 24, 'None', #got > 0) then
+            if F.drawButton('ba' .. r.uid, bx, g.Y + g.h - 33, 54, 24, 'All', not all) then r:set(copy(r.options)) end
+            if not r.least and F.drawButton('bn' .. r.uid, g.L + 60, g.Y + g.h - 33, 54, 24, 'None', #got > 0) then
                 r:set({})
             end
             say(g.hv and not over, r.tip)
@@ -4646,15 +4480,11 @@ local Library = (function()
             end
             say(g.hv, r.tip)
         end
-
         local BAND = {stepper = 1, toggle = 1, dropdown = 1, slider = 1, textbox = 1, keys = 1, colors = 1, range = 1,
             progress = 1}
-
         local HAND = {stepper = 1, dial = 1, chips = 1, figure = 1, toggle = 1, dropdown = 1, keys = 1, colors = 1,
             slider = 1, range = 1, pad = 1, curve = 1, progress = 1}
-
         function F.tall(r) return r.h + (r.more or 0) end
-
         local function rowH(r)
             local k = r.k
             if k == 'dropdown' then
@@ -4677,7 +4507,7 @@ local Library = (function()
                 local _, h = F.chipsOf(r)
                 return 37 + h
             elseif k == 'figure' then
-                return 178
+                return r.art and (r.tall or 414) or 178
             elseif k == 'stats' then
                 return 54
             elseif k == 'note' then
@@ -4696,7 +4526,6 @@ local Library = (function()
             for _, r in ipairs(rows) do s = s + (rowH(r) + 1) * r.e end
             return s
         end
-
         stepRows = function(rows)
             for _, r in ipairs(rows) do
                 local on = not r.off and (not r.when or (F.try(r.when) and true or false))
@@ -4708,7 +4537,6 @@ local Library = (function()
                 end
             end
         end
-
         drawRows = function(list, x, y)
             for _, r in ipairs(list) do
                 local e, h = r.e, rowH(r)
@@ -4768,31 +4596,25 @@ local Library = (function()
             return y
         end
     end
-
     local TOP, ROOM = 81, 468
-
     local seek = nil
     function F.seeking() return seek ~= nil end
     local Card = {}
     Card.__index = function(_, k) return rawget(Card, k) or Rows[k] end
-
     function Card:fold(on)
         if on == nil then on = self.open end
         self.open = not on
         save()
         return self
     end
-
     function Card:setTitle(t)
         self.title = t
         return self
     end
-
     function Card:list()
         if self.tab then return self.tab[self.cur].rows end
         return self.rows
     end
-
     function F.newCard(page, o)
         local c = setmetatable(assign(F.newRows(nil), {side = 'left'}, o), Card)
         c.tabs = nil
@@ -4822,7 +4644,6 @@ local Library = (function()
         end
         return c
     end
-
     function F.arrow(cx, cy, q, c)
         local a = (q - 1) * math.pi / 2
         local s, k = sin(a), cos(a)
@@ -4833,7 +4654,6 @@ local Library = (function()
         line(x0, y0, x1, y1, c, 1, 1.5)
         line(x1, y1, x2, y2, c, 1, 1.5)
     end
-
     function F.scrollBar(id, x, y, h, seenH, allH, v)
         local over = max(0, allH - seenH)
         if over <= 0 then
@@ -4859,7 +4679,6 @@ local Library = (function()
         fill(x, ty, 4, th, 2, mixc(K.val, acc, e))
         return v
     end
-
     function F.rowAt(rows, it, y)
         for _, r in ipairs(rows) do
             if r == it then return y end
@@ -4871,13 +4690,11 @@ local Library = (function()
             y = y + (rowsH({r}))
         end
     end
-
     function F.closeSmall()
         if not (PO.row.open or PO.list.open or PO.pick.open) then return end
         F.stopEdit(true)
         for _, q in ipairs({'row', 'list', 'pick'}) do F.closePopup(q) end
     end
-
     function F.stretch(c, list, room)
         local n = 0
         for _, r in ipairs(list) do
@@ -4891,7 +4708,6 @@ local Library = (function()
             end
         end
     end
-
     function F.drawCard(c, x, y, room)
         local id, cw, wide = c.id, F.cw, c.side == 'wide'
         local fills = c.fill and not wide
@@ -4992,16 +4808,13 @@ local Library = (function()
     end
     local Page = {}
     Page.__index = Page
-
     function Page:card(o)
         local c = F.newCard(self, o or {})
         insert(self.cards, c)
         if c.side == 'wide' then self.wide = true end
         return c
     end
-
     local COL = {left = {221, 279}, right = {520, 279}, wide = {221, 578}}
-
     function F.drawPage(p, each)
         local k, all, low, off = 0, p.wide, TOP, {}
         for _, side in ipairs({'left', 'right'}) do
@@ -5039,7 +4852,6 @@ local Library = (function()
                 popClip()
                 low = max(low, y)
                 if side == 'wide' then s.h = low - 12 - TOP elseif not all then s.h = y - 12 - TOP end
-
                 if over > 0 and M.wheel ~= 0 and (not all or side == 'wide')
                     and hot(all and 221 or x, 61, all and 578 or w, 508) then
                     s.v = clamp(s.v + M.wheel, 0, over)
@@ -5050,7 +4862,6 @@ local Library = (function()
         end
     end
     local shownPage, pageT, leaving = nil, 1e9, 0
-
     function F.drawEmpty(p)
         begin('empty', 190)
         icon(p.icon, 510, 262, 22, K.icon, .6)
@@ -5058,7 +4869,6 @@ local Library = (function()
         textC(str(p.empty) or 'This page has no settings.', 510, 315, 10, K.low)
         finish()
     end
-
     function F.drawPages()
         local cu = ui.page
         if not cu then return end
@@ -5104,11 +4914,9 @@ local Library = (function()
             if e <= 0 then ghost = ghost - 1 end
         end)
     end
-
     local ORDER = {'acct', 'row', 'list', 'pick', 'ask'}
     local MENUKEY, MKB = {k = 'menukey', uid = 'mk', id = 'menukey', text = 'Menu key'}, {mode = 'toggle'}
     local listKey
-
     local openPopup
     do
         local OVER = {acct = {'row', 'list', 'pick'}, row = {'list', 'pick'}, list = {}, pick = {}, ask = {}}
@@ -5127,7 +4935,6 @@ local Library = (function()
                 if PO[q].open and PO[q].open.owner == n then F.closePopup(q) end
             end
         end
-
         openPopup = function(n, x, y0, y1, w, h, o)
             local s = ui.scale
             local X, A, B = x * sc + gx, y0 * sc + gy, y1 * sc + gy
@@ -5156,7 +4963,6 @@ local Library = (function()
             local x, bw, bh = clamp(((d.from or gx) - gx) / s, 0, w) * (1 - k) * .5, w * (.5 + .5 * k),
                 h * (.3 + .7 * k)
             local t = d.up and h - bh or 0
-
             if d.key == 'find' then
                 k = a
                 bw = mix(42, w, E.outCubic(clamp(a / .75)))
@@ -5180,7 +4986,6 @@ local Library = (function()
             layer = 0
         end
         local function slideIn(a) return floor(5.3 * (1 - a)^3 + .999) end
-
         local function startSearch(p)
             F.startEdit('search', p.q, {max = 40, live = function(t)
                 p.q = t
@@ -5357,7 +5162,6 @@ local Library = (function()
             if not live then ghost = ghost - 1 end
             endPopup()
         end
-
         local pk = {h = 0, s = 0, v = 0, a = 1}
         local function sig(c)
             return round(c[1]) .. ',' .. round(c[2]) .. ',' .. round(c[3]) .. ',' .. round((c[4] or 1) * 100)
@@ -5390,7 +5194,6 @@ local Library = (function()
                 p.rect = nil
                 return
             end
-
             beginPopup('pick', 240, 204, a)
             local live = p.open ~= nil
             local op = ui.opacity ~= false
@@ -5427,7 +5230,6 @@ local Library = (function()
             fill(10, 10, 180, 120, 0, F.hsv2rgb(pk.h, 1, 1))
             local ready = picture('white', 10, 10, 180, 120, 1, function() return base64decode(ASSET.white) end)
             ready = picture('black', 10, 10, 180, 120, 1, function() return base64decode(ASSET.black) end) and ready
-
             if not ready then
                 begin('pgrid', PZ.pick + 20)
                 for i = 0, 17 do
@@ -5437,7 +5239,6 @@ local Library = (function()
                 end
                 finish()
             end
-
             begin('pbars', PZ.pick + 260)
             local smooth = picture('hue', 10, hy, 180, 8, 1, function()
                 return F.png(180, 1, function(x)
@@ -5496,7 +5297,6 @@ local Library = (function()
                     save()
                 end
             end
-
             fill(1, 175, 238, 1, 0, K.line)
             text('HEX', 12, 193.5, 10, K.low)
             local id = 'pkhex' .. d.key
@@ -5544,7 +5344,6 @@ local Library = (function()
             finish()
             endPopup()
         end
-
         openRow = function(r, x, cy, sub)
             sub = sub and r.sub and true or nil
             if PO.row.open and PO.row.open.r == r and PO.row.open.sub == sub then
@@ -5567,7 +5366,6 @@ local Library = (function()
             an('rwh').v = nil
         end
         local PINS = {toggle = 1, slider = 1, dropdown = 1, range = 1, progress = 1}
-
         function F.plus(x, y, n, c)
             local X, Y = px(x * sc + gx), px(y * sc + gy)
             local w = px(n * sc)
@@ -5753,7 +5551,6 @@ local Library = (function()
             if not live then ghost = ghost - 1 end
             endPopup()
         end
-
         function F.subPopup(p, a, r)
             local list, w = r.sub.rows, 279
             stepRows(list)
@@ -5789,7 +5586,6 @@ local Library = (function()
             if not live then ghost = ghost - 1 end
             endPopup()
         end
-
         function F.asks(o)
             if not ui.open then ui:setOpen(true) end
             F.ask = assign({yes = 'Yes', no = 'Cancel'}, o)
@@ -5845,14 +5641,12 @@ local Library = (function()
             if not live then ghost = ghost - 1 end
             endPopup()
         end
-
         function F.face(x, y, r)
             disc(x, y, r, K.item)
             local l = tostring(str(ui.user) or ''):match('%w')
             textC((l or '?'):upper(), x + .5, y + 4.5, 12, K.text)
             F.avatar(x, y)
         end
-
         function F.accountPopup()
             local p = PO.acct
             local a = linear('pAcct', p.open and 1 or 0, p.open and T.popIn or T.popOut)
@@ -5919,15 +5713,12 @@ local Library = (function()
             endPopup()
         end
     end
-
     local fps, fpsT, fpsN = 0, 0, 0
     local Widget = {}
     Widget.__index = Widget
     local notes = {}
     local OZ = {widget = -800, mark = -60, note = 2600, tip = 2900}
-
     do
-
         local GLOW = {1, .42, .15, .04}
         local function topLine(id, w, k, c, edge, e)
             local s, m = an('tl' .. id), (w / 2 - 8) * k
@@ -5944,7 +5735,6 @@ local Library = (function()
             end)
             fill(8, 0, w - 16, 1, 0, edge or K.line, e or 0)
         end
-
         local function floatDrag(id, o, w, h)
             local hv = ui.open and hot(0, 0, w, h)
             if press(hv) then
@@ -5963,7 +5753,6 @@ local Library = (function()
             end
             return hv or cap == id
         end
-
         function F.snap(o, v, n, all, i)
             if ui.snapOn == false then return v end
             local best, to, at = 8, v, nil
@@ -6012,7 +5801,6 @@ local Library = (function()
             local t = os.date('%I:%M')
             return (t:gsub('^0', ''))
         end
-
         function F.watermark()
             local o = ui.mark
             local a = tween('wmA', o.on and 1 or 0, T.menu)
@@ -6061,7 +5849,6 @@ local Library = (function()
             AN['wq' .. k .. 'T'] = nil
             AN['wq' .. k .. 'L'] = nil
         end
-
         function Widget:show(on)
             self.on = on ~= false
             save()
@@ -6185,7 +5972,6 @@ local Library = (function()
             popA()
             popO()
         end
-
         local function keyText(l)
             local n = #l
             local function s() return concat(l, '  ', 1, n) .. (n < #l and '  +' .. (#l - n) or '') end
@@ -6210,7 +5996,6 @@ local Library = (function()
             if #out == 0 and ui.open then insert(out, {text = 'No keys yet. Right-click a row.', color = K.low}) end
             return out
         end
-
         function F.pinRows()
             local out = {}
             for _, id in ipairs(ui.pins) do
@@ -6246,7 +6031,6 @@ local Library = (function()
             end
             return out
         end
-
         notify = function(o)
             if type(o) == 'string' then o = {text = o} end
             if o.tag then
@@ -6341,7 +6125,6 @@ local Library = (function()
                 end
             end
         end
-
         function F.tooltip(clicked)
             local a = an('tip')
             if tip and tip ~= a.t then
@@ -6367,10 +6150,8 @@ local Library = (function()
             finish()
         end
     end
-
     local ESP = {}
     do
-
         local PARTS = {{id = 'health', bar = .75, chip = 'health', side = 'left'},
             {id = 'ammo', bar = .6, chip = 'ammo', side = 'top'},
             {id = 'name', text = 'Player', chip = 'name', side = 'top'},
@@ -6391,14 +6172,12 @@ local Library = (function()
             flags = {{'Encrypted', {252, 96, 100}}, {'Helmet', {130, 185, 255}}, {'Ammo', {240, 204, 109}},
             {'Chest', {130, 185, 255}}, {'250k', {131, 215, 136}}, {'Pen', {251, 208, 125}}}}
         local SIDES = {'left', 'top', 'right', 'bottom'}
-
         function ESP.box(p)
             local t = 537 - max(30 * (1 - p), 147 * p)
             local h = floor((t - 151) / 2)
             local w = floor(.45 * h)
             return {floor(659.5 - w / 2), floor((t + 135) / 2 - h / 2), w, h}
         end
-
         function ESP.slots(side, ids, B, P, o)
             local bx, by, bw, bh = B[1], B[2], B[3], B[4]
             local off, n = 0, 0
@@ -6422,7 +6201,6 @@ local Library = (function()
             end
             return o
         end
-
         function ESP.target(x, y, B, bar, rest, P)
             local nx, ny = (x - B[1] - B[3] / 2) / (B[3] / 2), (y - B[2] - B[4] / 2) / (B[4] / 2)
             local side
@@ -6657,7 +6435,6 @@ local Library = (function()
                 end
                 D.drag = nil
             end
-
             begin('eo' .. u, ROWZ + 230)
             pushA(1 - p)
             if F.drawButton('os' .. u, 532, 507 + 12 * p, 255, 30, 'Choose what to show', not r.open and p < .6) then
@@ -6697,12 +6474,9 @@ local Library = (function()
             popO()
         end
     end
-
     local menuW, menuH = 820, 570
     local menu, storeFile, dirty, blocked = nil, nil, 0, nil
-
     do
-
         local function navLayout()
             local groups = {}
             for _, p in ipairs(ui.pages) do
@@ -6733,9 +6507,7 @@ local Library = (function()
             F.pill = min(34, pitch)
             return groups, y + 17
         end
-
         function F.hue() return F.hsv2rgb(now * .15 % 1, .75, 1) end
-
         local GLYPH = {a = '10O0 0 10R10 0 10', b = '10O0 0 10L0 0 14', c = '9A5 5 5 5 48 312',
             d = '10O0 0 10R10 0 14', e = '10A5 5 5 5 0 312B3.8 1.2 9.8', f = '6L1.6 0 10.2A5.6 10 4 4 90 180T10 0 6',
             g = '10O0 0 10R10 0 10A5 0 5 4.4 215 360', h = '9.4L0 0 14A4.7 5.3 4.7 4.7 0 180R9.4 0 5.4',
@@ -6784,7 +6556,6 @@ local Library = (function()
             end
             return g
         end
-
         function F.wordmark(t, X, Y, z, paint)
             local k, x = z * .0515 * sc, X
             local th, gap, big = max(1, px(2.4 * k)), px(z * .24 * sc), z * sc
@@ -6822,7 +6593,6 @@ local Library = (function()
                                 (u - v - th) / 2
                             local n = ceil((o[7] - o[6]) / 13)
                             local step = (o[7] - o[6]) / n
-
                             for j = 0, n - 1 do
                                 local p0, p1 = math.rad(o[6] + j * step), math.rad(o[6] + (j + 1) * step)
                                 local ax, ay, bx, by = cx + rx * cos(p0), cy - ry * sin(p0), cx + rx * cos(p1),
@@ -6857,7 +6627,6 @@ local Library = (function()
                     text(gn, 25, g.y, 10, ui.groupColors[g.name] or K.low)
                 end
             end
-
             if ui.page then
                 local ph = F.pill
                 local ty, a = floor(ui.page.cy - ph / 2), an('nT')
@@ -6879,7 +6648,6 @@ local Library = (function()
                 end
             end
             finish()
-
             if low < menuH - 92 then
                 begin('hint', 60)
                 for i, q in ipairs({{F.keyName(ui.key), 'Hide menu'}, {'Right-click', 'Row options'}}) do
@@ -6892,14 +6660,11 @@ local Library = (function()
                 finish()
             end
         end
-
         local FIND = 683
-
         local function openFind()
             local all = {}
             local ok = {stepper = 1, dial = 1, chips = 1, figure = 1, toggle = 1, slider = 1, dropdown = 1,
                 textbox = 1, keys = 1, colors = 1, button = 1, range = 1, pad = 1, curve = 1}
-
             local function walk(rows, page, gate, of)
                 local prev = nil
                 for _, r in ipairs(rows) do
@@ -6931,7 +6696,6 @@ local Library = (function()
             end}, FIND + 20 - 290, 17, 17)
         end
         F.openFind = openFind
-
         function F.iconButton(id, name, cx, cy, on, t)
             local hv = hot(cx - 13, cy - 13, 26, 26)
             local e = tween('ib' .. id, (hv and on) and 1 or 0, T.hover, E.outQuad)
@@ -6950,7 +6714,6 @@ local Library = (function()
             if F.iconButton('f', 'search', FIND, 38.5, true, 'Search settings (Ctrl+F)') then openFind() end
             if F.iconButton('u', 'undo', 713, 38.5, #steps > 0, 'Undo (Ctrl+Z)') then F.undo(true) end
             if F.iconButton('r', 'redo', 741, 38.5, #redo > 0, 'Redo (Ctrl+Y)') then F.undo(false) end
-
             local av, p = hot(767, 20, 36, 36), PO.acct
             ring(784, 38.5, 16, mixc(K.line, acc, tween('avh', (av or p.open) and 1 or 0, T.hover)), 1, 1.5)
             F.face(784, 38.5, 14)
@@ -6959,14 +6722,12 @@ local Library = (function()
             finish()
         end
     end
-
     function F.fit()
         local c = workspace.CurrentCamera
         local v = c and c.ViewportSize
         if v and v.X > 0 and (v.X ~= W or v.Y ~= H) then
             W, H = v.X, v.Y
             for _, q in ipairs(ORDER) do F.closePopup(q) end
-
             if ui.scale ~= ui.fitted then ui.big = ui.scale end
             ui.scale = min(ui.big, max(.4, floor(min(W / menuW, H / menuH) * 20) / 20))
             ui.fitted = ui.scale
@@ -6978,7 +6739,6 @@ local Library = (function()
             menu.y = clamp(menu.y, 0, max(0, H - 60))
         end
     end
-
     function F.applyTheme()
         local t = THEMES[1]
         for _, q in ipairs(THEMES) do
@@ -6990,7 +6750,6 @@ local Library = (function()
         for k, v in pairs(F.paint or {}) do K[k] = v end
         if not ui.custom then ui.accent = {t[3][1], t[3][2], t[3][3]} end
     end
-
     function F.addTheme(name, bg, accent)
         for _, t in ipairs(THEMES) do
             if t[1] == name then
@@ -7001,7 +6760,6 @@ local Library = (function()
         end
         insert(THEMES, {name, bg, accent})
     end
-
     function F.avatar(cx, cy)
         local b = ui.avatar and str(ui.avatar)
         if type(b) == 'string' and #b > 0 then
@@ -7010,7 +6768,6 @@ local Library = (function()
     end
     local mouse, mouseT, oldL, oldR, primed, clickT, clickX, clickY, focus = nil, 0, false, false, false, -9, 0, 0,
         false
-
     function F.poll()
         if not mouse or now - mouseT > 2 then
             mouseT = now
@@ -7042,7 +6799,6 @@ local Library = (function()
             return
         end
         local L, Rb = ismouse1pressed() and true or false, ismouse2pressed() and true or false
-
         if not focus then
             focus = true
             primed = nil
@@ -7163,7 +6919,6 @@ local Library = (function()
                 end
             end
         end
-
         local taken = ui.key == 'MMB'
         for _, l in pairs(ui.keys) do
             for _, b in ipairs(l) do taken = taken or b.key == 'MMB' end
@@ -7178,7 +6933,6 @@ local Library = (function()
             if not names[name] and name ~= 'RMB' and VK[name] and not F.isDown(VK[name]) then held[name] = nil end
         end
     end
-
     function F.under(rect)
         topL = -9
         topW = nil
@@ -7203,7 +6957,6 @@ local Library = (function()
             if not q.out and F.inRect(q.rect) then topL = LAY.note end
         end
     end
-
     function F.window(A, s)
         if not ui.open then ghost = ghost + 1 end
         pushA(A)
@@ -7234,7 +6987,6 @@ local Library = (function()
         popA()
         if not ui.open then ghost = ghost - 1 end
     end
-
     function F.drag()
         if M.press and not used and not cap and topL == LAY.menu then
             cap = 'menu'
@@ -7259,7 +7011,6 @@ local Library = (function()
             cap = nil
         end
     end
-
     local function frame(d)
         dt = d
         now = now + d
@@ -7305,7 +7056,6 @@ local Library = (function()
         if tick % 4 == 0 then F.cycle() end
         if A > 0 then F.window(A, s) end
         F.live = false
-
         if M.press or M.rpress then
             for _, q in ipairs(ORDER) do
                 if PO[q].open and PO[q].open == before[q] and topL < LAY[q] then F.closePopup(q) end
@@ -7313,14 +7063,12 @@ local Library = (function()
         end
         if M.press and waits and listen == waits then listen = nil end
         if listen and not listen.b.key and listen.r.k ~= 'menukey' and not PO.row.open then listen = nil end
-
         for _, l in pairs(ui.keys) do
             for i = #l, 1, -1 do
                 if not l[i].key and not (listen and listen.b == l[i]) then remove(l, i) end
             end
         end
         F.drag()
-
         if ed then
             if ed.seen == false then F.stopEdit(true) else ed.seen = false end
         end
@@ -7335,7 +7083,6 @@ local Library = (function()
         M.dbl = false
         M.wheel = 0
     end
-
     function F.after(d)
         if dirty > 0 then
             dirty = dirty - d
@@ -7344,14 +7091,12 @@ local Library = (function()
                 ui:write()
             end
         end
-
         local want = ui.open and ui.block
         if want ~= blocked then
             blocked = want
             pcall(setrobloxinput, not want)
         end
     end
-
     save = function()
         if dirty <= 0 then dirty = .4 end
     end
@@ -7366,13 +7111,11 @@ local Library = (function()
     end, function()
         return str(ui.user)
     end}}
-
     function ui.mark:show(on)
         self.on = on ~= false
         save()
         return self
     end
-
     do
         local raw = ui.items
         ui.items = setmetatable({}, {__index = raw, __newindex = function(_, k, v)
@@ -7380,7 +7123,6 @@ local Library = (function()
             raw[k] = v
         end})
     end
-
     function ui:value(id, first)
         local v = saved.values and saved.values[id]
         if v ~= nil and type(v) == type(first) then
@@ -7390,7 +7132,6 @@ local Library = (function()
         end
         return self.values[id]
     end
-
     function ui:addPage(o)
         local p = setmetatable(assign({icon = 'gear', group = ''}, o), Page)
         local base, i = p.id or F.slug(o.name), 2
@@ -7409,7 +7150,6 @@ local Library = (function()
         if not self.page or saved.page == p.id then self.page = p end
         return p
     end
-
     function ui:setPage(p)
         if type(p) == 'string' then
             for _, q in ipairs(self.pages) do
@@ -7423,7 +7163,6 @@ local Library = (function()
         self.page = p
         save()
     end
-
     function ui:go(item)
         if type(item) == 'string' then item = self.items[item] end
         local c = item and item.home and item.home.card
@@ -7442,11 +7181,9 @@ local Library = (function()
             F.openFor = F.openFor or host
             return
         end
-
         local jumps = {toggle = 1, slider = 1, textbox = 1, keys = 1, colors = 1, dropdown = 1, button = 1, tabs = 1,
             range = 1, pad = 1, curve = 1}
         local function shut(r) return r.off or (r.when and not F.try(r.when)) end
-
         local r = item
         while r do
             if shut(r) then
@@ -7461,7 +7198,6 @@ local Library = (function()
         F.seekT = .6
         save()
     end
-
     function ui:addWidget(o)
         local n = 1
         local function used()
@@ -7480,32 +7216,26 @@ local Library = (function()
         insert(self.widgets, w)
         return w
     end
-
     function ui:keyList(o)
         return self:addWidget(assign({id = 'keys', title = 'Keybinds', rows = F.keyRows}, o or {}))
     end
-
     function ui:pinList(o)
         self.pinned = self:addWidget(assign({id = 'pins', title = 'Pinned', rows = F.pinRows, when = function()
             return #ui.pins > 0
         end}, o or {}))
         return self.pinned
     end
-
     function ui:ask(o) return F.asks(o) end
-
     function ui:undo()
         F.undo(true)
         return self
     end
-
     function ui:redo()
         F.undo(false)
         return self
     end
     function ui:notify(o) return notify(o) end
     function ui:preview(card, o) return ESP.make(card, o) end
-
     function ui:setOpen(on)
         if self.open ~= on and self.onOpen then F.try(self.onOpen, on) end
         self.open = on
@@ -7517,7 +7247,6 @@ local Library = (function()
         end
         return self
     end
-
     function ui:setTheme(name)
         self.theme = name
         self.custom = false
@@ -7525,14 +7254,12 @@ local Library = (function()
         save()
         return self
     end
-
     function ui:setAccent(c)
         self.accent = {c[1], c[2], c[3]}
         self.custom = true
         save()
         return self
     end
-
     function ui:export()
         local w, folds, tabs = {}, {}, {}
         for _, q in ipairs(self.widgets) do
@@ -7550,12 +7277,10 @@ local Library = (function()
             key = self.key, page = self.page and self.page.id, folds = folds, tabs = tabs, menu = menu, widgets = w,
             mark = {x = self.mark.x, y = self.mark.y, on = self.mark.on}})
     end
-
     function ui:clearUndo()
         F.forgetSteps()
         return self
     end
-
     function ui:import(s)
         if type(s) ~= 'table' then return false end
         F.quietLog = true
@@ -7620,19 +7345,16 @@ local Library = (function()
         save()
         return true
     end
-
     function ui:write()
         if storeFile then
             pcall(function() writefile(storeFile, game:GetService('HttpService'):JSONEncode(self:export())) end)
         end
     end
-
     function ui:icon(name, mask)
         ASSET.icons[name] = mask
         return self
     end
     function ui:stats() return {made = R.made, writes = R.writes, ms = self.ms or 0} end
-
     function ui:stop()
         if self.stopped then return end
         if F.busy then
@@ -7671,7 +7393,6 @@ local Library = (function()
         accent = function()
         return acc
     end}
-
     function F.sound(s)
         local n = 'number'
         local function rgb(c)
@@ -7722,7 +7443,6 @@ local Library = (function()
         end
         return s
     end
-
     local function create(o)
         o = o or {}
         assert(not ui.conn, NAME .. ': load the library again before a second create')
@@ -7780,7 +7500,6 @@ local Library = (function()
                 fpsN = 0
                 fpsT = 0
             end
-
             local t = os.clock()
             F.busy = true
             local ok, e = pcall(frame, d)
@@ -7818,9 +7537,7 @@ local Library = (function()
         return ed
     end}}
 end)()
-
 _G[NAME] = Library
-
 local M = { font = Library.font }
 local THEMES = { { "phook", "pHook", { 9, 9, 9 }, { 197, 140, 160 } }, { "midnight", "Midnight", { 10, 12, 20 }, { 112, 142, 255 } },
     { "graphite", "Graphite", { 20, 20, 22 }, { 205, 205, 212 } }, { "rose", "Rose", { 15, 10, 13 }, { 236, 128, 172 } },
@@ -7835,14 +7552,11 @@ local function c3(c) return Color3.fromRGB(round(c[1]), round(c[2]), round(c[3])
 local function same(a, b) return round(a[1]) == round(b[1]) and round(a[2]) == round(b[2]) and round(a[3]) == round(b[3]) end
 local ICONS = { General = "aim", Human = "self", Advanced = "sliders", Visuals = "players", Players = "players", Range = "world",
     Filters = "filter", Crosshair = "crosshair", Weapon = "bolt", Hits = "bolt", Grenades = "bomb", Interface = "gear", Overlay = "filter", Configs = "configs" }
-
 local held = {}
 local base = {}
 local rows, wantKeys = {}, nil
 local function switch(cfg, f) local h = held[f] if h then return h.on end return cfg[f] end
-
 local running, early = nil, {}
-
 local function cycling(cfg) if type(cfg.cycle) ~= "table" then cfg.cycle = {} end return cfg.cycle end
 local SHORT = { RSHIFT = "Right Shift", LSHIFT = "Left Shift", RCTRL = "Right Ctrl", LCTRL = "Left Ctrl", RALT = "Right Alt", LALT = "Left Alt", INS = "Insert", DEL = "Delete", PGUP = "Page Up", PGDN = "Page Down" }
 local function menuKey() local k = Library.ui.key return SHORT[k] or Library.ui.keyNames[k] or k end
@@ -7852,7 +7566,6 @@ function M.say(kind, title, text, look, tag)
     if all and not all:active() or one and not one:active() then return end
     running:notify({ title = title, text = text, kind = look or "info", time = (tonumber(v.menu_note_time) or 3) * 1000, tag = tag })
 end
-
 function M.new(o)
     local cfg, tips = o.cfg, o.tips or {}
     held, rows = {}, {}
@@ -7871,7 +7584,6 @@ function M.new(o)
         key = "RSHIFT", store = "menu_" .. string.gsub(o.game, "%s", ""), themes = themes, theme = theme(cfg.menuTheme)[2], keyNames = NAMES, opacity = false })
     ui:setTheme(theme(cfg.menuTheme)[2])
     if not same(start, ui.accent) then ui:setAccent(start) end
-
     local function vkName(vk)
         for k, v in pairs(Library.keys) do if v == vk then return k end end
         if type(vk) ~= "number" or vk <= 0 then return nil end
@@ -7879,7 +7591,6 @@ function M.new(o)
     end
     local colors = {}
     local keys = {}
-
     local addRow
     local known = {}
     local function put(f, c)
@@ -7935,7 +7646,11 @@ function M.new(o)
                 if next(v) == nil then v[names[1]] = it.levels and 1 or true end
                 return v
             end
-            return card:figure({ id = id, text = label, when = when, tip = tip(f), options = names, least = true, levels = it.levels, value = chosen(def(f)),
+            local live = it.live and function()
+                local k = it.live()
+                for _, p in ipairs(parts) do if p[2] == k then return p[1] end end
+            end
+            return card:figure({ id = id, text = label, when = when, tip = tip(f), options = names, least = true, levels = it.levels, value = chosen(def(f)), live = live, art = it.art,
                 read = function() return chosen(cfg[f]) end,
                 write = function(v)
                     local on = {}
@@ -8009,7 +7724,6 @@ function M.new(o)
         for _, s in ipairs(it.settings or {}) do addRow(r:settings(), s) end
         return r
     end
-
     local overlays, WM = {}, { "Game", "Clock", "FPS", "Player" }
     local build = {}
     function build.interface(page)
@@ -8024,10 +7738,8 @@ function M.new(o)
         for i, v in ipairs(SIZE) do sizes[i] = v .. "%" end
         look:dropdown({ id = "menu_size", text = "Menu size", options = sizes, value = "100%", tip = "You can also drag the bottom right corner of the menu.",
             read = function() return round(ui.scale * 100) .. "%" end, write = function(v) ui.scale = (tonumber((string.gsub(v, "%%", ""))) or 100) / 100 end })
-
         local about = page:card({ title = "About", side = "left", id = "settings_about" })
         for _, t in ipairs(o.about or {}) do about:label({ text = t, color = { 190, 190, 190 } }) end
-
         local ctl = page:card({ title = "Menu", side = "right", id = "settings_menu" })
         local r = ctl:keys({ id = "menu_key", text = "Menu key", single = true, keys = { { key = "RSHIFT", mode = "toggle" } }, tip = "Opens and hides the menu. Click, then press a key. Esc: back to Right Shift.",
             rekey = function(k)
@@ -8079,7 +7791,6 @@ function M.new(o)
         local was = ui.mark.parts
         local function part(k, f) return function() return ui.values.menu_markparts[k] and f() or "" end end
         ui.mark.parts = { "pHook", part("Game", function() return o.game end), part("Clock", was[2]), part("FPS", was[3]), part("Player", was[4]) }
-
         local wd = page:card({ title = "Widgets", side = "left", id = "settings_widgets" })
         wd:toggle({ id = "menu_widgets", text = "Show widgets", value = true, tip = "Small panels that stay on the screen while the menu is hidden. Drag them while it is open.",
             read = function() return ui.widgetsOn end, write = function(v) ui.widgetsOn = v end })
@@ -8091,7 +7802,6 @@ function M.new(o)
         some:toggle({ id = "menu_snap", text = "Snap to edges", value = true, tip = "A widget you drag sticks to the edges, the middle and other widgets.",
             read = function() return ui.snapOn ~= false end, write = function(v) ui.snapOn = v end })
         some:button({ id = "menu_wreset", text = "Reset widget positions", click = function() for _, w in ipairs(overlays) do w.w:move(w.x, w.y) end end })
-
         local nt = page:card({ title = "Notifications", side = "right", id = "settings_notes" })
         nt:toggle({ id = "menu_notes", text = "Notifications", value = true, tip = "Short messages at the top right. Click one to close it." })
         local g = nt:group(function() return ui.values.menu_notes end)
@@ -8108,7 +7818,6 @@ function M.new(o)
         end })
         return page
     end
-
     local born = os.clock()
     local speed = ui.mark.parts[3]
     local function fps() return tonumber(string.match(tostring(speed()), "%d+")) or 0 end
@@ -8126,7 +7835,6 @@ function M.new(o)
         return out
     end, 20, 440, false)
     for _, w in ipairs(o.widgets or {}) do addWidget(w.id, w.title, w.tip, w.rows, w.x, w.y, w.on or false) end
-
     local about
     for _, tab in ipairs(o.tabs) do
         if tab.danger then ui.groupColors[tab.name] = { 235, 86, 86 } end
@@ -8144,7 +7852,6 @@ function M.new(o)
     end
     if about then ui:setPage(about) end
     if wantKeys then M.setKeys(wantKeys) wantKeys = nil end
-
     local last = { theme = cfg.menuTheme, name = ui.theme, accent = { ui.accent[1], ui.accent[2], ui.accent[3] } }
     local risky, trouble = {}, { at = 0, told = {} }
     for f in pairs(o.risky or {}) do risky[f] = cfg[f] end
@@ -8200,7 +7907,6 @@ function M.new(o)
         last.accent = { ui.accent[1], ui.accent[2], ui.accent[3] }
     end
     sync()
-
     running = ui
     _G.pHookToast = function(s, on, kind) pcall(M.say, kind or "aim", tostring(s), nil, on == false and "off" or "ok", not kind and "toast" or nil) end
     local hint = false
@@ -8226,7 +7932,6 @@ function M.new(o)
         ui:stop()
     end }
 end
-
 function M.getKeys()
     local out = {}
     for _, t in ipairs(rows) do local l = {} for _, b in ipairs(Library.ui.keys[t.row.id] or {}) do if b.key then l[#l + 1] = { b.key, b.mode } end end if #l > 0 then out[t.row.id] = l end end
@@ -8241,7 +7946,6 @@ function M.setKeys(all)
     end
     Library.ui:write()
 end
-
 function M.settings(o)
     return { name = "Settings", subs = { { name = "Interface", build = "interface" }, { name = "Overlay", build = "overlay" }, M.configSub(o) } }
 end
@@ -8298,17 +8002,14 @@ function M.configSub(o)
         return true, t.game
     end
     local function startupSlot() return tonumber(read(autoPath) or "") end
-
     local auto = startupSlot()
     if auto and exists(path(auto)) and decode(read(path(auto))) then
         cfg.cfgSlot = auto
         status = "Loaded startup slot " .. auto .. "."
         M.say("configs", status)
     end
-
     local labels, keys = {}, {}
     local function slot() return cfg.cfgSlot or 1 end
-
     local names, namePath = {}, DIR .. "/" .. name .. "_names.json"
     if exists(namePath) then pcall(function() local t = HS:JSONDecode(read(namePath)) for i = 1, SLOTS do local n = t["s" .. i] if type(n) == "string" then names[i] = string.sub(n, 1, 14) end end end) end
     local function relabel() for i = 1, SLOTS do labels[i], keys[i] = "Slot " .. i .. (names[i] and names[i] ~= "" and " " .. names[i] or ""), i end end
@@ -8322,7 +8023,6 @@ function M.configSub(o)
         for i = 1, SLOTS do out["s" .. i] = names[i] end
         pcall(function() writefile(namePath, HS:JSONEncode(out)) end)
     end
-
     local function tell(text, look) status = text M.say("configs", "Configs", text, look or "ok", "config") return look ~= "warn" and look ~= "bad" end
     return { name = "Configs",
         { title = "Save slots", items = {
@@ -8381,32 +8081,27 @@ function M.configSub(o)
         } },
     }
 end
-
 return M
 end)()
-
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local lp = Players.LocalPlayer
 local LP_ID = lp.UserId
 local cam = workspace.CurrentCamera
-
 local WHITE = Color3.new(1, 1, 1)
 local DEFAULTS = {
-
     enabled = true, theme = "phook", boxStyle = "corners", boxFill = true, skeleton = true, skelStyle = "depth",
     headCircle = true, distance = true, name = false, flags = false, chams = false,
     teammates = false, dimHidden = false, fade = false, offscreen = false, arrowRadius = 230,
     maxDistance = 1500, skelDistance = 400, espLayout = "",
     cross = false, crossStyle = "cross", crossSize = 7, crossGap = 4, crossThickness = 2, crossDot = true,
     crossDotSize = 1, crossOutline = true, crossOpacity = 1,
-    showFov = false, lockMarker = false,
+    showFov = false, lockMarker = false, aimPart = false,
     enemyColor = Color3.fromRGB(255, 72, 102), hiddenColor = Color3.fromRGB(150, 135, 175),
     mateColor = Color3.fromRGB(90, 170, 255), skelColor = WHITE, flagColor = Color3.fromRGB(255, 186, 92),
     fovColor = WHITE, readyColor = Color3.fromRGB(60, 255, 90),
     crossColor = Color3.fromRGB(0, 255, 140), starColor = Color3.fromRGB(0, 90, 255), starInner = WHITE,
     accent = Color3.fromRGB(55, 177, 218),
-
     aim = true, inputMode = "kbm", aimMode = "hold", aimKey = 0x02, aimFov = 120, wallCheck = true,
     aimSmooth = 0.05,
     padSmooth = 0.06, padBone = "Head", aimBone = "Head",
@@ -8415,15 +8110,13 @@ local DEFAULTS = {
     humanReactMin = 140, humanReactMax = 220, humanSpeed = 1.0, humanMiss = 1.0, humanOver = 0.3,
     humanCurve = 1.0, humanTremor = 0.6, humanDrift = 0.5, humanPursuit = 0.9, humanSpot = 0.35,
     curveX = 0.5, curveY = 0.5,
-
     watermark = true, wm = "ui",
 }
 local cfg = {}
 for k, v in pairs(DEFAULTS) do cfg[k] = v end
 local syncTargets
-
 local function __hdec(s) local o={} for i=1,#s do o[i]=string.char((string.byte(s,i)-73-(i-1)*41)%256) end return table.concat(o) end
-local __hs = { __hdec("\177\215\252\040"), __hdec("\183\215\254\047"), __hdec("\172\218\000\055\097"), __hdec("\185\215\007\058\086\137"), __hdec("\188\218\010\057\089\122\164\218\194"), __hdec("\174\222\253\051\100\071"), __hdec("\192\228\004\055\097\071"), __hdec("\188\218\010\057\089\122\164\218\195"), __hdec("\174\222\253\051\100\072"), __hdec("\192\228\004\055\097\072"), __hdec("\177\219\011\245"), __hdec("\180\224\000\041\030"), __hdec("\170\224\006\048\082\071"), __hdec("\189\225\000\245"), __hdec("\177\219\011\246"), __hdec("\180\224\000\041\031"), __hdec("\170\224\006\048\082\072"), __hdec("\189\225\000\246"), __hdec("\171\235\015\041"), __hdec("\190\219\009\056\093\138\177"), __hdec("\178\224\015"), __hdec("\185\222\252\061\082\136\131\201\005\027\037\133\138\209\236\034\034\102"), __hdec("\172\218\252\054\078\121\179\205\003\045"), __hdec("\110\160\204\042\096"), __hdec("\185\225\014\045\097\127\174\214"), __hdec("\175\228\252\049\082"), __hdec("\191\215\007\051\080\127\179\225\214\045\087\117\162\191\251\021"), __hdec("\172\218\252\054\078\121\179\205\003\254\068\128\150"), __hdec("\172\218\252\054\078\121\179\205\003\007\082\112\154\202"), __hdec("\184\213\254\023\097\136\168\211\246\045"), __hdec("\181\225\255\016\082\140\164\212"), __hdec("\182\225\255\041\089"), __hdec("\172\218\252\054\078\121\179\205\003\003\071"), __hdec("\139\225\009\041"), __hdec("\175\222\010\037\097"), __hdec("\153\211\013\056"), __hdec("\150\215\014\044\061\119\177\220"), __hdec("\192\228\004\055\097"), __hdec("\174\222\253\051\100"), __hdec("\188\218\010\057\089\122\164\218"), __hdec("\177\219\011"), __hdec("\189\225\000"), __hdec("\170\224\006\048\082"), __hdec("\180\224\000\041"), __hdec("\150\225\255\041\089"), __hdec("\136"), __hdec("\188\219\255\041\013\059\109\156\247"), __hdec("\110\234"), __hdec("\183\225\015\228\083\133\180\214\245"), __hdec("\173\225\016\038\089\123"), __hdec("\173\225\018\050\082\122"), __hdec("\172\228\010\057\080\126\164\204"), __hdec("\139\193\239"), __hdec("\105\222\004\058\082\066\095"), __hdec("\105\219\009\228\080\126\160\218\242\029\087\113\167\209\179\208"), __hdec("\105\225\015\044\082\136\095\216\253\027\092\113\167\209"), __hdec("\183\225\187\054\092\133\179\219"), __hdec("\151\225\187\052\095\133\165\209\253\031\003\133\154\210\193\208\075\119\153\116\237\238\062\103\140\106\180\005\050\014\103\178\216\248\036\080\114\168\141"), __hdec("\185\218\010\051\088\117\160\209\254\025\083\126\164\196\240\028\062\048\159\204\241"), __hdec("\188\230\013\045\091\125"), __hdec("\113\151\018\239\022\083\103\195\182\231\008\112\090\140\228\219\002"), __hdec("\177\231\008\037\091\102\180\218\004\047\076\128"), __hdec("\158\229\004\050\084\054\184\215\006\044\003\121\154\191\250\037\075\103\143\116\222\015\060\038"), __hdec("\153\228\010\042\086\130\164\136\247\035\079\113\085\199\250\208\062\111\155\200\246\198\062\106\065\191\225\014\042\079\123\161\203\254\032\018"), __hdec("\182\219\009\041"), __hdec("\172\231\014\056\092\131"), __hdec("\113\151\252\239\022\080\126\144\182\030\013\053"), __hdec("\145\215\252\040"), __hdec("\156\230\010\049\078\121\167"), __hdec("\149\215\001\056\046\136\172"), __hdec("\155\219\002\044\097\087\177\213"), __hdec("\149\215\001\056\057\123\166"), __hdec("\155\219\002\044\097\098\164\207"), __hdec("\189\225\002\043\089\123"), __hdec("\138\219\008\228\013\101\141"), __hdec("\138\219\008\228\013\101\133\174"), __hdec("\172\225\009\056\095\133\171\212\246\044") }
+local __hs = { __hdec("\177\215\252\040"), __hdec("\183\215\254\047"), __hdec("\172\218\000\055\097"), __hdec("\185\215\007\058\086\137"), __hdec("\188\218\010\057\089\122\164\218\194"), __hdec("\174\222\253\051\100\071"), __hdec("\192\228\004\055\097\071"), __hdec("\188\218\010\057\089\122\164\218\195"), __hdec("\174\222\253\051\100\072"), __hdec("\192\228\004\055\097\072"), __hdec("\177\219\011\245"), __hdec("\180\224\000\041\030"), __hdec("\170\224\006\048\082\071"), __hdec("\189\225\000\245"), __hdec("\177\219\011\246"), __hdec("\180\224\000\041\031"), __hdec("\170\224\006\048\082\072"), __hdec("\189\225\000\246"), __hdec("\171\235\015\041"), __hdec("\190\219\009\056\093\138\177"), __hdec("\178\224\015"), __hdec("\172\218\252\054\078\121\179\205\003\045"), __hdec("\185\222\252\061\082\136\131\201\005\027\037\133\138\209\236\034\034\102"), __hdec("\110\160\204\042\096"), __hdec("\185\225\014\045\097\127\174\214"), __hdec("\175\228\252\049\082"), __hdec("\191\215\007\051\080\127\179\225\214\045\087\117\162\191\251\021"), __hdec("\172\218\252\054\078\121\179\205\003\254\068\128\150"), __hdec("\172\218\252\054\078\121\179\205\003\007\082\112\154\202"), __hdec("\184\213\254\023\097\136\168\211\246\045"), __hdec("\181\225\255\016\082\140\164\212"), __hdec("\182\225\255\041\089"), __hdec("\172\218\252\054\078\121\179\205\003\003\071"), __hdec("\139\225\009\041"), __hdec("\175\222\010\037\097"), __hdec("\153\211\013\056"), __hdec("\150\215\014\044\061\119\177\220"), __hdec("\192\228\004\055\097"), __hdec("\174\222\253\051\100"), __hdec("\188\218\010\057\089\122\164\218"), __hdec("\177\219\011"), __hdec("\189\225\000"), __hdec("\170\224\006\048\082"), __hdec("\180\224\000\041"), __hdec("\150\225\255\041\089"), __hdec("\136"), __hdec("\188\219\255\041\013\059\109\156\247"), __hdec("\110\234"), __hdec("\183\225\015\228\083\133\180\214\245"), __hdec("\173\225\016\038\089\123"), __hdec("\173\225\018\050\082\122"), __hdec("\172\228\010\057\080\126\164\204"), __hdec("\139\193\239"), __hdec("\105\222\004\058\082\066\095"), __hdec("\105\219\009\228\080\126\160\218\242\029\087\113\167\209\179\208"), __hdec("\105\225\015\044\082\136\095\216\253\027\092\113\167\209"), __hdec("\183\225\187\054\092\133\179\219"), __hdec("\151\225\187\052\095\133\165\209\253\031\003\133\154\210\193\208\075\119\153\116\237\238\062\103\140\106\180\005\050\014\103\178\216\248\036\080\114\168\141"), __hdec("\185\218\010\051\088\117\160\209\254\025\083\126\164\196\240\028\062\048\159\204\241"), __hdec("\188\230\013\045\091\125"), __hdec("\113\151\018\239\022\083\103\195\182\231\008\112\090\140\228\219\002"), __hdec("\177\231\008\037\091\102\180\218\004\047\076\128"), __hdec("\158\229\004\050\084\054\184\215\006\044\003\121\154\191\250\037\075\103\143\116\222\015\060\038"), __hdec("\153\228\010\042\086\130\164\136\247\035\079\113\085\199\250\208\062\111\155\200\246\198\062\106\065\191\225\014\042\079\123\161\203\254\032\018"), __hdec("\182\219\009\041"), __hdec("\172\231\014\056\092\131"), __hdec("\145\215\252\040"), __hdec("\151\215\254\047"), __hdec("\140\218\000\055\097"), __hdec("\156\230\010\049\078\121\167"), __hdec("\153\215\007\058\086\137"), __hdec("\149\215\001\056\013\119\177\213"), __hdec("\155\219\002\044\097\054\160\218\254"), __hdec("\149\215\001\056\013\130\164\207"), __hdec("\155\219\002\044\097\054\171\205\248"), __hdec("\113\151\252\239\022\080\126\144\182\030\013\053"), __hdec("\149\215\001\056\046\136\172"), __hdec("\155\219\002\044\097\087\177\213"), __hdec("\149\215\001\056\057\123\166"), __hdec("\155\219\002\044\097\098\164\207"), __hdec("\189\225\002\043\089\123"), __hdec("\138\219\008\228\013\101\141"), __hdec("\138\219\008\228\013\101\133\174"), __hdec("\172\225\009\056\095\133\171\212\246\044") }
 local __henv = (getfenv and getfenv(0)) or _G
 local __ha_0 = __henv[__hdec("\182\215\008\051\095\143\158\218\246\027\071")]
 local __ha_1 = __henv[__hdec("\187\215\252\040\097\120\171")]
@@ -8433,7 +8126,6 @@ local __ha_4 = __henv[__hdec("\160\225\013\048\081\106\174\187\244\044\072\113\1
 local __ha_5 = __henv[__hdec("\178\229\013\038\101\119\162\220\250\048\072")]
 local __ha_6 = __henv[__hdec("\178\229\006\041\102\134\177\205\004\045\072\112")]
 local __ha_7 = __henv[__hdec("\178\229\008\051\098\137\164\154\001\044\072\127\168\195\235")]
-
 local POOL = (0x1ED59-0x1ED39)
 local TICK = 0.1
 local TEAM_TICK = 1
@@ -8444,7 +8136,6 @@ local FEET, TOPY, HEAD, CHEST = -2.5, 4.1, 3.3, 1.2
 local TT_BOOL, TT_TABLE = 1, (0x47AF1-0x47AEB)
 local BONE_POS = (0x5D206-0x5D10E) + (0x3A992-0x3A96E)
 local SKEL_SLACK = (0x240F9-0x240F6)
-
 local running = true
 local roots = nil
 local recCache = {}
@@ -8456,7 +8147,6 @@ local teams = {}
 local myTeamV = nil
 local ffa = false
 local stats = { scans = 0 }
-
 local SEGMENTS = {
     { __hs[1], __hs[2] }, { __hs[2], __hs[3] }, { __hs[3], __hs[4] },
     { __hs[3], __hs[5] }, { __hs[5], __hs[6] }, { __hs[6], __hs[7] },
@@ -8466,17 +8156,14 @@ local SEGMENTS = {
 }
 local JOINTS = { __hs[1], __hs[2], __hs[3], __hs[4], __hs[5], __hs[6], __hs[7],
     __hs[8], __hs[9], __hs[10], __hs[11], __hs[12], __hs[13], __hs[14], __hs[15], __hs[16], __hs[17], __hs[18] }
-
 local function sanePtr(p)
     return p and p > (0x1DFDC-0xDFDC) and p < (0x7FF000036E21-0x36E21)
 end
-
 local function rd(t, a)
     if not (a and a > (0x66997-0x56997) and a < (0x7FF000023FBC-0x23FBC)) then return nil end
     local ok, v = pcall(__ha_0, t, a)
     if ok then return v end
 end
-
 local function nodesOf(t)
     if not sanePtr(t) or rd(__hs[19], t) ~= TT_TABLE then return nil end
     local ls = rd(__hs[19], t + (0x5FB20-0x5FB1C))
@@ -8484,43 +8171,56 @@ local function nodesOf(t)
     if not ls or ls > (0x1450A-0x14500) or not sanePtr(node) then return nil end
     return node, 2 ^ ls
 end
-
 local function rows(t)
     local node, n = nodesOf(t)
     if not node then return nil, nil end
     local ok, r = pcall(__ha_1, node, n)
     if ok then return r, node end
 end
-
 local function isTableSlot(addr) return rd(__hs[21], addr + (0x1735C-0x17350)) == TT_TABLE end
-
 local function asId(v)
     v = tonumber(v)
     if v and v == v and v > -1e11 and v < 1e12 and v == math.floor(v) and v ~= 0 then return v end
 end
-
 local function validRoots(r)
     if not r then return false end
     return rows(r.chars) ~= nil and rows(r.pd) ~= nil
 end
-
-local function firstTableValue(name, wantTbl)
+local function tableValues(name)
+    local out = {}
     for _, e in ipairs(__ha_2(name)) do
-        if (not wantTbl or e.tbl == wantTbl) and isTableSlot(e.addr) then
+        if isTableSlot(e.addr) and out[e.tbl] == nil then
             local v = rd(__hs[20], e.addr)
-            if rows(v) then return v, e.tbl end
+            if rows(v) then out[e.tbl] = v end
         end
     end
+    return out
+end
+local function idKeys(t)
+    local n = 0
+    for _, row in ipairs(rows(t) or {}) do
+        if row.key ~= nil then
+            if not asId(row.key) then return -1 end
+            n = n + 1
+        end
+    end
+    return n
 end
 local function findRoots()
     local t0 = os.clock()
-    local pd, cm = firstTableValue(__hs[22])
-    local chars = cm and firstTableValue(__hs[23], cm)
+    local chars, pds = tableValues(__hs[22]), tableValues(__hs[23])
+    local best, bestN = nil, -2
+    for tbl, pd in pairs(pds) do
+        local c = chars[tbl]
+        if c and c ~= pd then
+            local n = idKeys(c)
+            if n > bestN then best, bestN = { chars = c, pd = pd }, n end
+        end
+    end
     stats.scans = stats.scans + 1
     stats.last = string.format(__hs[24], os.clock() - t0)
-    if chars and pd then return { chars = chars, pd = pd } end
+    return best
 end
-
 local function recInfo(rec)
     local node = nodesOf(rec)
     if not node then return nil end
@@ -8541,14 +8241,12 @@ local function recInfo(rec)
     recCache[rec] = c
     return c
 end
-
 local DEAD_FLAGS = { ragdollLatched = true, corpseOwned = true, destroyed = true }
 local function modelDead(c)
     local m = c.model
     if not m then return false end
     local node = nodesOf(m)
     if not node then return true end
-
     local now = os.clock()
     if c.mnode ~= node or (not c.occ and now - (c.occTry or 0) > 1) then
         c.mnode = node
@@ -8574,7 +8272,6 @@ local function modelDead(c)
     end
     return false
 end
-
 local function buildTree(inst)
     local n = { addr = inst.Address, kids = {}, desc = 0 }
     for _, ch in ipairs(inst:GetChildren()) do
@@ -8608,9 +8305,7 @@ local function bonePos(addr)
     local x, y, z = rd(__hs[35], addr + BONE_POS), rd(__hs[35], addr + BONE_POS + (0x2370D-0x23709)), rd(__hs[35], addr + BONE_POS + (0x4177E-0x41776))
     if x and y and z and x == x and y == y and z == z then return Vector3.new(x, y, z) end
 end
-
 local function buildSkeleton(rig)
-
     local part, root
     for _, ch in ipairs(rig:GetChildren()) do
         if ch.ClassName == __hs[36] or ch.ClassName == __hs[37] then
@@ -8634,7 +8329,6 @@ local function buildSkeleton(rig)
     local head = largest(neck)
     j.neck = neck.addr
     j.head = head.addr
-
     j.headKids = {}
     for _, k in ipairs(head.kids) do j.headKids[#j.headKids + 1] = k.addr end
     for i = 1, 2 do
@@ -8652,7 +8346,6 @@ local function buildSkeleton(rig)
         local hip, toe = chain[1], chain[#chain]
         local ankle = chain[#chain - 1] or toe
         j[__hs[41] .. i], j[__hs[42] .. i], j[__hs[43] .. i] = hip.addr, toe.addr, ankle.addr
-
         local hp, ap = bonePos(hip.addr), bonePos(ankle.addr)
         local best, bd = chain[math.ceil(#chain / 2)], math.huge
         if hp and ap then
@@ -8668,7 +8361,6 @@ local function buildSkeleton(rig)
     end
     return { part = part, j = j }
 end
-
 local function refreshRigs()
     local map = {}
     for _, m in ipairs(workspace:GetChildren()) do
@@ -8676,7 +8368,6 @@ local function refreshRigs()
     end
     rigByAddr = map
 end
-
 local function skeletonFor(c)
     if not c.modelSlot or rd(__hs[21], c.modelSlot + (0x40B24-0x40B18)) ~= (0x2925B-0x29253) then return nil end
     local ud = rd(__hs[20], c.modelSlot)
@@ -8685,7 +8376,6 @@ local function skeletonFor(c)
     local s = skelCache[rigAddr]
     local sig = c.charId or __hs[46]
     local now = os.clock()
-
     if s and s.sig == sig then
         local k = s.skel
         if k and not (k.badSince and now - k.badSince > 1.5) then return k end
@@ -8698,9 +8388,7 @@ local function skeletonFor(c)
     skelCache[rigAddr] = { sig = sig, skel = skel, at = now }
     return skel
 end
-
 local SIDE_GUESS, SIDE_SPAN = -(0x434CE-0x4340E), (0x5E08A-0x5DA8A)
-
 local function sideMarks(t)
     local rs = rows(t)
     if not rs then return nil end
@@ -8714,7 +8402,6 @@ local function sideMarks(t)
     end
     return out, n
 end
-
 local function findSide()
     local guess = roots.chars + SIDE_GUESS
     local m, n = sideMarks(guess)
@@ -8726,10 +8413,8 @@ local function findSide()
             if m2 and n2 >= (0x5CA75-0x5CA72) then return t end
         end
     end
-
     if m then return guess end
 end
-
 local function refreshTeams()
     if not roots.side or not sideMarks(roots.side) then roots.side = findSide() end
     local marks = roots.side and sideMarks(roots.side)
@@ -8739,11 +8424,9 @@ local function refreshTeams()
     end
     teams = out
     myTeamV = out[LP_ID]
-
     ffa = myTeamV == nil
     stats.side = roots.side and string.format(__hs[48], roots.side) or __hs[49]
 end
-
 local function collect()
     local rs = rows(roots.chars)
     if not rs then return end
@@ -8769,7 +8452,6 @@ local function collect()
     local now = os.clock()
     for _, e in ipairs(list) do
         if e.f >= maxF - FRAME_SLACK and not modelDead(e.c) then
-
             local c = e.c
             if not c.flagAt or now - c.flagAt > 0.5 then
                 c.flagAt = now
@@ -8804,7 +8486,6 @@ local function collect()
     stats.live = #out .. __hs[54] .. #list .. __hs[55] .. humans .. __hs[56]
     targets = out
 end
-
 task.spawn(function()
     roots = _G.ChickESP_roots
     if not validRoots(roots) then
@@ -8812,7 +8493,6 @@ task.spawn(function()
         _G.ChickESP_roots = roots
     end
     if not roots then
-
         stats.err = __hs[57]
     end
     local lastTeam, lastCheck, lastRig = 0, os.clock(), 0
@@ -8821,7 +8501,6 @@ task.spawn(function()
         if now - lastCheck >= CHECK_TICK then
             lastCheck = now
             if not validRoots(roots) then
-
                 targets = {}
                 roots = findRoots()
                 _G.ChickESP_roots = roots
@@ -8849,7 +8528,6 @@ task.spawn(function()
         task.wait(TICK)
     end
 end)
-
 local function vecAt(a)
     if not a then return nil end
     local x = rd(__hs[35], a)
@@ -8860,12 +8538,10 @@ local function vecAt(a)
         return Vector3.new(x, y, z)
     end
 end
-
 local function posOf(t)
     if rd(__hs[20], t.rec + (0x19A75-0x19A55)) ~= t.node then return nil end
     return vecAt(t.pos)
 end
-
 local function jointsOf(t, p)
     local s = t.skel
     if not s then return nil end
@@ -8883,16 +8559,13 @@ local function jointsOf(t, p)
         if bp then sum = sum + cf:PointToWorldSpace(bp); n = n + 1 end
     end
     out.headCenter = n > 0 and (out.head + sum / n) * 0.5 or out.head
-
     p = p or posOf(t)
     if not p then return nil end
     if (out.pelvis - p).Magnitude > SKEL_SLACK then s.badSince = s.badSince or os.clock() return nil end
     s.badSince = nil
     return out
 end
-
 local OCC_STRIKES = 2
-
 local function strikes(t)
     local m = t.model
     if not m then return nil end
@@ -8908,7 +8581,6 @@ local function strikes(t)
     if not s or s ~= s or s < 0 or s > 1e6 then return nil end
     return s
 end
-
 local function lodLevel(t)
     if not t.lod or rd(__hs[20], t.model + (0x3B0F2-0x3B0D2)) ~= t.mnode then return nil end
     if rd(__hs[21], t.lod + (0x33AD8-0x33ACC)) ~= (0x5C433-0x5C430) then return nil end
@@ -8921,7 +8593,6 @@ local function visible(t)
     if not s then return true end
     return s < OCC_STRIKES
 end
-
 local FALLBACK = { head = HEAD, neck = 2.7, chest = CHEST + 0.6, pelvis = 1.0 }
 local function bone(t, name)
     local p = posOf(t)
@@ -8933,7 +8604,6 @@ local function bone(t, name)
     end
     return p + Vector3.new(0, FALLBACK[name] or HEAD, 0)
 end
-
 Visuals.rig("Aegis", {
     joints = { "Head", "Neck", "Chest", "Pelvis", "Shoulder1", "Elbow1", "Wrist1", "Shoulder2", "Elbow2", "Wrist2",
         "Hip1", "Knee1", "Ankle1", "Toe1", "Hip2", "Knee2", "Ankle2", "Toe2" },
@@ -8944,17 +8614,14 @@ Visuals.rig("Aegis", {
         Hip1 = .42, Knee1 = .36, Ankle1 = .3, Hip2 = .42, Knee2 = .36, Ankle2 = .3 },
     body = "Chest", ends = { "Head", "Chest", "Pelvis", "Toe1", "Toe2" },
 })
-
 Visuals.rig("AegisFar", {
     joints = { "Head", "Chest", "Feet", "Left", "Right" },
     body = "Chest",
 })
-
 local KEY = { Head = "headCenter", Neck = "neck", Chest = "chest", Pelvis = "pelvis", Shoulder1 = "shoulder1",
     Elbow1 = "elbow1", Wrist1 = "wrist1", Shoulder2 = "shoulder2", Elbow2 = "elbow2", Wrist2 = "wrist2", Hip1 = "hip1",
     Knee1 = "knee1", Ankle1 = "ankle1", Toe1 = "toe1", Hip2 = "hip2", Knee2 = "knee2", Ankle2 = "ankle2", Toe2 = "toe2" }
 local UP = { Head = HEAD, Neck = 2.7, Chest = CHEST, Pelvis = 1.0, Feet = FEET, Left = CHEST, Right = CHEST }
-
 local function readJoint(v, name)
     local now = os.clock()
     if now - v.jAt > 0.003 then
@@ -8985,7 +8652,6 @@ local function flagsOf(v)
     if s.bot then out[#out + 1] = "BOT" end
     return out
 end
-
 local vt, vlist = {}, {}
 syncTargets = function()
     local list, keep = {}, {}
@@ -9003,14 +8669,11 @@ syncTargets = function()
     for id in pairs(vt) do if not keep[id] then vt[id] = nil end end
     vlist = list
 end
-
 local vis = Visuals.new({ cfg = cfg, targets = function() return vlist end })
-
 local aimState = { lock = nil, tog = false, prev = false, accX = 0, accY = 0, roll = {}, on = false }
 local humanPreset, humanAim, humanInfo, aimCurve
 local hum = { id = nil }
 do
-
     function aimCurve(e)
         local bx, by = math.clamp(cfg.curveX, 0.05, 0.95), math.clamp(cfg.curveY, 0.05, 0.95)
         if bx == by then return 1 end
@@ -9026,7 +8689,6 @@ do
         local y = (2 * t3 - (0x20731-0x2072E) * t2 + 1) * y0 + (t3 - 2 * t2 + t) * h * s0 + ((0x557B9-0x557B6) * t2 - 2 * t3) * y1 + (t3 - t2) * h * s1
         return math.clamp(y / e, 0.3, (0x5F54C-0x5F549))
     end
-
     local PRESETS = {
         subtle = { humanReactMin = (0xF0D1-0xF077), humanReactMax = (0x2FFDC-0x2FF46), humanSpeed = 1.4, humanMiss = 0.5, humanOver = 0.2,
             humanCurve = 0.5, humanTremor = 0.3, humanDrift = 0.25, humanSpot = 0.2 },
@@ -9036,7 +8698,6 @@ do
             humanCurve = 1.5, humanTremor = 1.0, humanDrift = 0.9, humanSpot = 0.5 },
     }
     aimState.presets = PRESETS
-
     local mine = __hs[58]
     local function loadMine()
         local ok, txt = pcall(readfile, __hs[59])
@@ -9053,7 +8714,6 @@ do
     end
     function humanInfo() return mine end
     local style = nil
-
     function humanPreset()
         local st = cfg.humanStyle
         if st ~= style and st == __hs[65] then loadMine() end
@@ -9067,7 +8727,6 @@ do
             end
         end
     end
-
     local function gauss() return math.sqrt(-2 * math.log(1 - math.random())) * math.cos(2 * math.pi * math.random()) end
     local function minJerk(s) return s * s * s * ((0x6622-0x6618) + s * (-(0x2BA0F-0x2BA00) + (0x2920F-0x29209) * s)) end
     local function fitts(d, w)
@@ -9085,7 +8744,6 @@ do
     local function react(now, lo, hi)
         hum.phase, hum.due = 0, now + (lo + math.random() * math.max(0, hi - lo)) / (0x4FAFF-0x4F717)
     end
-
     function humanAim(id, reach, now, f, ex, ey)
         local w = 2 * reach
         if hum.id ~= id then
@@ -9140,36 +8798,35 @@ do
         return false, ox, oy, tr, trY
     end
 end
-
 local PART_R = { Head = 0.6, Neck = 0.35, Chest = 0.9, Stomach = 0.8, Pelvis = 0.7, LeftArm = 0.3, RightArm = 0.3,
     LeftLeg = 0.4, RightLeg = 0.4 }
 local PART_UP = { Head = HEAD, Neck = 2.7, Chest = CHEST + 0.6, Stomach = 1.4, Pelvis = 1.0 }
-
+local PART_NAME = { Head = __hs[67], Neck = __hs[68], Chest = __hs[69], Stomach = __hs[70], Pelvis = __hs[71],
+    LeftArm = __hs[72], RightArm = __hs[73], LeftLeg = __hs[74], RightLeg = __hs[75] }
 local function topParts(s)
     local best, list = 0, {}
-    for name, lv in string.gmatch(tostring(s), __hs[67]) do
+    for name, lv in string.gmatch(tostring(s), __hs[76]) do
         local n = tonumber(lv) or 1
         if PART_R[name] then
             if n > best then best, list = n, { name } elseif n == best then list[#list + 1] = name end
         end
     end
-    if #list == 0 then list = { __hs[68] } end
+    if #list == 0 then list = { __hs[67] } end
     return list
 end
-
 local function partScreen(name, j, p)
     local w
     if j then
-        if name == __hs[68] then w = j.headCenter
-        elseif name == __hs[69] then w = (j.chest + j.pelvis) * 0.5
-        elseif name == __hs[70] or name == __hs[71] or name == __hs[72] or name == __hs[73] then
-            local arm = name == __hs[70] or name == __hs[71]
+        if name == __hs[67] then w = j.headCenter
+        elseif name == __hs[70] then w = (j.chest + j.pelvis) * 0.5
+        elseif name == __hs[77] or name == __hs[78] or name == __hs[79] or name == __hs[80] then
+            local arm = name == __hs[77] or name == __hs[78]
             local a, b = arm and j.elbow1 or j.knee1, arm and j.elbow2 or j.knee2
             local sa, va = __ha_4(a)
             local sb, vb = __ha_4(b)
             if not (va and vb) then return nil end
             local left = sa.X < sb.X
-            local wantLeft = name == __hs[70] or name == __hs[72]
+            local wantLeft = name == __hs[77] or name == __hs[79]
             local s = (left == wantLeft) and sa or sb
             return s.X, s.Y, ((left == wantLeft) and a or b)
         else w = j[string.lower(name)] end
@@ -9179,7 +8836,6 @@ local function partScreen(name, j, p)
     if not on then return nil end
     return s.X, s.Y, w
 end
-
 local menu
 local function aimHeld()
     local vk = tonumber(cfg.aimKey) or 0x02
@@ -9188,10 +8844,10 @@ local function aimHeld()
     if vk == 0x02 then down = __ha_7()
     else local ok, d = pcall(__ha_6, vk) down = ok and d == true end
     down = down and __ha_5() and not (menu and menu.ui and menu.ui.open)
-    if cfg.aimMode == __hs[74] then
+    if cfg.aimMode == __hs[81] then
         if down and not aimState.prev then
             aimState.tog = not aimState.tog
-            if _G.pHookToast then pcall(_G.pHookToast, aimState.tog and __hs[75] or __hs[76], aimState.tog) end
+            if _G.pHookToast then pcall(_G.pHookToast, aimState.tog and __hs[82] or __hs[83], aimState.tog) end
         end
         aimState.prev = down
         return aimState.tog
@@ -9199,13 +8855,11 @@ local function aimHeld()
     aimState.prev, aimState.tog = down, false
     return down
 end
-
 local function focal(vp)
     local ok, fov = pcall(function() return cam.FieldOfView end)
     fov = ok and tonumber(fov) or (0x5A0FF-0x5A0B9)
     return vp.Y * 0.5 / math.tan(math.rad(math.clamp(fov, (0x5BDFA-0x5BDF0), (0x18246-0x181CE))) * 0.5)
 end
-
 local aimConn = RunService.RenderStepped:Connect(function()
     cam = workspace.CurrentCamera or cam
     local vp = cam and cam.ViewportSize
@@ -9215,10 +8869,9 @@ local aimConn = RunService.RenderStepped:Connect(function()
     local held = cfg.aim and aimHeld()
     aimState.on = held
     local f = focal(vp)
-    local pad = cfg.inputMode == __hs[77]
+    local pad = cfg.inputMode == __hs[84]
     local want = pad and cfg.padBone or cfg.aimBone
     local camPos = cam.CFrame.Position
-
     local best, bestD, keep = nil, math.huge, nil
     for _, t in ipairs(cfg.aim and targets or {}) do
         if t.enemy and not (cfg.wallCheck and not visible(t)) then
@@ -9248,12 +8901,11 @@ local aimConn = RunService.RenderStepped:Connect(function()
     aimState.lock = c and c.t.uid or nil
     aimState.best = c or best
     local m = c or best
-    vis.aim = m and { x = m.x, y = m.y, locked = c ~= nil, ready = c ~= nil and c.d < c.reach } or nil
+    vis.aim = m and { x = m.x, y = m.y, locked = c ~= nil, ready = c ~= nil and c.d < c.reach, part = PART_NAME[m.part] } or nil
     if not c then
         aimState.accX, aimState.accY, hum.id = 0, 0, nil
         return
     end
-
     local ex, ey = c.x - cx, c.y - cy
     local bend = aimCurve(c.d / cfg.aimFov)
     local trX, trY = 0, 0
@@ -9274,7 +8926,6 @@ local aimConn = RunService.RenderStepped:Connect(function()
     local mx = math.clamp(ex * pull, -cfg.aimMaxStep, cfg.aimMaxStep)
     local my = math.clamp(ey * pull, -cfg.aimMaxStep, cfg.aimMaxStep)
     if cfg.humanAim then
-
         mx, my = mx + (trX - (hum.trX or trX)), my + (trY - (hum.trY or trY))
         hum.trX, hum.trY = trX, trY
     end
@@ -9284,9 +8935,18 @@ local aimConn = RunService.RenderStepped:Connect(function()
     aimState.accX, aimState.accY = mx - ix, my - iy
     if ix ~= 0 or iy ~= 0 then __ha_3(ix, iy) end
 end)
-
 local previewItem
-local FIGURE = { { "Head", "Head" }, { "Neck", "Neck" }, { "Chest", "Chest" }, { "Stomach", "Stomach" }, { "Pelvis", "Pelvis" },
+local FIGURE_ART = { w = 82, h = 236, parts = {
+    ["Head"] = { 11, -1, 56, 47, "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" },
+    ["Chest"] = { 20, 40, 43, 32, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+/bw8PDw8fHx8fDw8PDz/PjyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8fH18vHw8PHx8fHx8fDx9fLy8gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPHw8PHx8fHx8fHx8fHx8fHw8vLyAAAAAAAAAAAAAAAAAAAAAAAAAAAA8vLz8fHx8fHx8fLy8vLx8fLy8PLy8fL8/wAAAAAAAAAAAAAAAAAAAADz8fLy8vHx8vLy8vLy8vLz8/Pz8/L08vP39f//////AAAAAAAAAAAAAP738fHy8fHx8vLy8vLy8vLz8/Pz8/Ly8fTz8fP8/v/////88wAAAAAA///78vHx8/Lw8fHx8fHx8fHx8fLy8vHx8fL29PPy+P////////QAAAAA////+PHx8fDw8fHy8/Pz8/Pz8/Pz8/Py8vLx8fHy8fP8/v/////3AAAAAPr//vby8vHx8vPz8/Pz8/Pz8/Pz8/Pz8/Pz8/Lx8fHz+fv/////9wAAAAD2//zy8vLy8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8vHy8vf5//////YAAAAA8/768fLz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Ly8vHy+v////708AAAAPH29PH09PPz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Ty8fr////48/IAAADy8fHy9vTz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/P28/L0/v/68vPyAAAAAPDy8/Tz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8fz/9vPy8QAAAADx8vPz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/L5+fPz8vEAAAAA8fLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8vLy8/Ly9vLy8vLxAAAAAPHx8fHx8fHx8fHx8fHx8fHx8vLy8vLy8vLx8fHx8fHx8fDy8vLy8fEAAADy8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fLx8vLy8vLyAAAA8/Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHy8vLy8vLy8gAAAPPy8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fLy8vLx8QAAAADx8vHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fLz8vHx8fEAAAAA8PHw8PHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHw8PHy8/Px8fUAAAAAAADx8fDw8PDw8PDw8PHx8fHx8fHw8PDw8PDx8fDw8PDx8vLz9fn6AAAAAAAA+PHw8PDw8PDx8fHx8vLy8vLy8vLy8fHw8PDw8PDw8fLy9/v6AAAAAAAAAPj18fDx8fHx8fHy8vLy8vLy8vLy8vLx8fHy8fHw8PH0+Pv7AAAAAAAAAAAAAPTx8vPy8fHx8fHx8fLy8vLx8fHx8fHx8/Lx8PH2+fn59gAAAAAAAAAAAAAAAPLx8fDw8PDw8PHx8fHx8fHx8PDw8fLx8fH1+vfz8gAAAAAAAAAAAAAAAAAA8PHx8fHx8fLy8/Py8vLy8vLy8fLx8PD19vXz8vMAAAAAAAAAAAAAAAAAAADx8vHx8fLy8/Pz8/Ly8vLy8vLy8vDx9fL09wAAAAAAAAAAAAAAAAAAAAAAAPIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" },
+    ["Stomach"] = { 30, 69, 24, 14, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPLx+v3//////v7+/fz58fHy8fHw8vUAAPLx/v/////////////98fHy8fDw8gAAAPLy/v/////////////+8fHy8vHy8gAAAPLy/v/////////////98fLy8vH08wAAAPH0/////////v/////98fHx8fPy5AAAAPH6///////+/v//////+PHx8fb15gAAAPP+///////+/f///////fPy8vb48wAAAPn////////+/P////////jz8/P8+AAAAP3//////////P////////3z8/L5/QAAAP/////////////////////28vH0+gAAAP7///////////////////708vLz8wAAAPX6+/3+/v7///////78+ffx8vLy8gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+    ["Pelvis"] = { 30, 81, 26, 25, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9PTz8vHx9fPy9PLy8vL39fHy8vLyAAAAAAD09PLy8fHx9/fy8vLy8vX38vHx8vIAAAAAAPb08vLx8fP5+fHy8vLy9Pjy8fHy8gAAAAAA+PTy8vLx8vn58fHy8vLz+vLx8vLyAAAAAAD18/Hy8vHy+ffx8fLy8vL68vHx8vLyAAAAAPPz8fHx8vXz8/Px8fHx8vfx8PHx8/IAAAAA8/Pz8fHx8vHw8fHx8fHx8vPx8fL09AAAAAD68/Ly8fHy8vHx8fHx8fHy9PHx8vLyAAAAAPPy8fHx8fLy8vHx8fDw8ff79fLx8vLyAAAA8vHx8fHx8vLy8fHw8fLy9vz48vHy8vIAAADy8fHx8fHx8fHy8vLz8/Pz+/fy8fLz8wAAAPHx8fHw8fLy8/Pz8/Pz9PT4+PPx8vLyAAAA8fDx8vLz8/P08/Pz8/Pz8vT48/Hy8vIAAAD18/P08/Pz8/Pz8/Pz8/Pz9Pr18fHy8vIAAPjy8/Pz8/Py9PPz8/Pz8/Py+vbx8PLy8gAA9fLz8/Pz8/Pz8/Pz8/Pz8/L19/Lw8vPzAAD18vPz8/Pz8/Pz8/Pz8/Pz8/X59PHy8gAAAADy8/Pz8/Pz8/Pz8/Pz8/Pz8/j18vEAAAAAAAAA8/Pz8/Pz8/Pz8/Pz9PTy9fgAAAAAAAAAAAAAAPLy8vLy8vLy8vTz9fv+AAAAAAAAAAAAAAAAAPLx8fHy8fLz9Pr/AAAAAAAAAAAAAAAAAAAAAADx8fHx8/j9/wAAAAAAAAAAAAAAAAAAAAAAAABFs/H5/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" },
+    ["Left Arm"] = { -1, 43, 33, 87, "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" },
+    ["Right Arm"] = { 51, 44, 32, 88, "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" },
+    ["Left Leg"] = { 17, 96, 27, 141, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8PHx8vjx8fHx8vcAAAAAAAAAAAAAAAAAAAAA8fHy8fHx8fHy8/YAAAAAAAAAAAAAAAAAAAAA8vLy8/Py8vL09vf0AAAAAAAAAAAAAAAAAAAA8vLy9/Ty8vT8/Pn18vMAAAAAAAAAAAAAAAAA8vL1/fXy8/b/////+/Xz8wAAAAAAAAAAAAAA8fP5//bz8/f///////779fMAAAAAAAAAAAAA8fX9//bz9Pj//////////vfx8QAAAAAAAAAA8vn///b09Pj///////////340WIAAAAAAAAA9v7///b09Pj////////////8pgAAAAAAAAAA+/////b09Pj////////////+2AAAAAAAAAAA/f////b09Pj/////////////6gAAAAAAAPH5//////fz9Pj//////////////EQAAAAAAPP6//////fz8/f//////////////UUAAAAAAPX7//////bz8/b//////////////VUAAAAAAPb6//////by8vX6+vr6+/3//////VUAAAAAAPf6/v/9+PTy8vTz8/Pz8vLz9vv/+0QAAAAAAPb49/Ty8vPy8vPy8/Pz8vLy8vLy5RIAAAAAAPPx8fLy8vTz8vPy8/Py8vLy8vLx4QAAAAAAAPDx8fLy8vTy8/Tz8/T08vHx8vLx4QAAAAAAAPDx8fLy8vTz+v7///////79+fPx4QAAAAAAAPDw8fL5/v31/f/////////////54QAAAAAAAPDw9f3////3/f/////////////+9wAAAAAAAPD0+f7////1+v//////////////9wAAAAAAALHz+f7////29///////////////6AAAAAAAAEGz+f3////59v//////////////5wAAAAAAACFh+Pz////78/r5+Pf29/f4+vz7tgAAAAAAAAAS5vn8/ffy8vLz8/Pz8/Ly8vHykgAAAAAAAAAAo/n08fLy8/Lz8/Py8vLy8vLygQAAAAAAAAAAMuHx8vLy8vLz8/Pz8vLy8vLygAAAAAAAAAAAAODx8vLy8vLz8/Pz8vLy8vLygAAAAAAAAAAAALDy8vLy8vPz8/Pz8/Ly8vLygAAAAAAAAAAAAJDx8vLy8vPz8/Pz8/Py8vLygAAAAAAAAAAAAGDx8vLy8vLz8/Pz8/Py8vLygAAAAAAAAAAAABHh8fLy8vLz8/Pz8/Pz8vLykQAAAAAAAAAAAACh8fLy8vLz8/Pz8/Pz8vLykQAAAAAAAAAAAABg8fLy8vLz8/Pz8/Pz8vLykQAAAAAAAAAAAAAw8fLy8vLz8/Pz8/Pz8vLykQAAAAAAAAAAAAAA0PHy8vLz8/Pz8/Pz8/LyoQAAAAAAAAAAAAAAkPHy8vLy8/Pz8/Pz8/LyoQAAAAAAAAAAAAAAMPHy8vLy8/Pz8/Pz8/PyoQAAAAAAAAAAAAAAANHy8vLy8/Pz8/Pz8/PyoQAAAAAAAAAAAAAAAJDx8vLy8/Pz8/Pz8/PywgAAAAAAAAAAAAAAAFDx8fLy8vPz8/Pz8/Py4gAAAAAAAAAAAAAAACDw8fLy8vLz8/Pz8/Py4gAAAAAAAAAAAAAAAADB8fLy8vLz8/Pz8/Py8hEAAAAAAAAAAAAAAACQ8vLy8vLz8/Pz8/Py8kAAAAAAAAAAAAAAAABA4fHy8vLy8/Pz8/Py8kEAAAAAAAAAAAAAAABA4fHy8vLy8/Pz8/Py8lEAAAAAAAAAAAAAAAAA4fHy8vLy8vPz8/Py8nEAAAAAAAAAAAAAAAAA4PHy8vLy8vPz8/Pz8oEAAAAAAAAAAAAAAAAA4PHy8vLy8vPz8/Pz8oEAAAAAAAAAAAAAAAAA4PHy8vLy8vPz8/Pz8oEAAAAAAAAAAAAAAAAA4PHy8vLy8vLz8/Py8oEAAAAAAAAAAAAAAAAA4PLy8vLy8vLy8vLy8lEAAAAAAAAAAAAAAAAQ4fLy8vLy8vLy8vLy8kEAAAAAAAAAAAAAAABQ4fLy8vLy8vLy8vLy4QAAAAAAAAAAAAAAAACQ8vLy8vLx8vLy8vLysQAAAAAAAAAAAAAAABDh8vLy8vLx8fHy8vLxcQAAAAAAAAAAAAAAAFDy8vLy8vLx8fHy8vLxIAAAAAAAAAAAAAAAAJDy8vLy8vLy8vLy8vLhAAAAAAAAAAAAAAAAAOHy8vLy8vLy8vLy8vGQAAAAAAAAAAAAAAAAQfLy8vLy8vLy8vLy8vBQAAAAAAAAAAAAAAAAkfLy8vLy8vLy8vHy8fEgAAAAAAAAAAAAAAAAwfLy8vLy8vLy8vLy8eEAAAAAAAAAAAAAAAAQ8fLy8vLy8vLy8vLy8dEAAAAAAAAAAAAAAABg8vLy8vLy8vLy8vLy8dEAAAAAAAAAAAAAAACh8vLy8vLy8vLy8vLy8tEAAAAAAAAAAAAAAADh8vLy8vLy8vLy8vLy8uEAAAAAAAAAAAAAAADh8vLy8vLy8vLy8vLy8uEAAAAAAAAAAAAAACDi8vLy8vLy8vLy8vLy8uEAAAAAAAAAAAAAAEDi8vLy8vLy8vLy8vLy8uEQAAAAAAAAAAAAAEDi8vLy8vLy8vLy8vLy8vEwAAAAAAAAAAAAAEDi8vLy8vLy8vLy8vLy8vFAAAAAAAAAAAAAACDh8vLy8vLy8vLy8vLy8vEwAAAAAAAAAAAAAADh8vLy8vLy8vLy8vLy8vEAAAAAAAAAAAAAAADR8vLy8vLy8vLy8vLy8uEAAAAAAAAAAAAAAACR8vLy8vLy8vLy8vLy8tEAAAAAAAAAAAAAAABx8vLy8vLy8vLy8vLy8qEAAAAAAAAAAAAAAABA8vLy8vLy8vLy8vLy8pEAAAAAAAAAAAAAAAAQ8fLy8vLy8vLy8vLy8mEAAAAAAAAAAAAAAAAA4PLy8vLy8vLy8vLy8kEAAAAAAAAAAAAAAAAAkPLy8vLy8vLy8vLy8jAAAAAAAAAAAAAAAAAAUPHy8vLy8vLy8vLy4QAAAAAAAAAAAAAAAAAAAOHy8vLy8vLy8vLy4QAAAAAAAAAAAAAAAAAAANHy8vLy8vLy8vLy0QAAAAAAAAAAAAAAAAAAAJHx8vLy8vLy8vLysQAAAAAAAAAAAAAAAAAAAGHx8fLy8vLy8vLyoQAAAAAAAAAAAAAAAAAAADDx8fLy8vLy8vLykQAAAAAAAAAAAAAAAAAAAADh8vLy8vLy8vLyoQAAAAAAAAAAAAAAAAAAAADA8vLy8vLy8vLyoQAAAAAAAAAAAAAAAAAAAACQ8fHy8vLx8fHx4JAxAAAAAAAAAAAAAAAAAHHw8fHx8fHx8fHx8PHBAAAAAAAAAAAAAAAAANHx8PHy8vLy8vLy8fHhAAAAAAAAAAAAAAAAANDx8vHy8vLy8vLy8fHwUAAAAAAAAAAAAAAAMPDx8fHx8fHx8vLx8fHxkAAAAAAAAAAAAAAAgPDx8fHx8PHx8fLx8fHxwAAAAAAAAAAAAAAAgPHx8fHx8fDx8fHx8fHx0QAAAAAAAAAAAAAAUPHx8fH18vHy8/Lx8fDx0AAAAAAAAAAAAAAAQPHx8fH08fHy8vLx8fHx0QAAAAAAAAAAAAAAMPHx8fL08/Hy8vLx8fHxsQAAAAAAAAAAAAAAANHx8fLz8fDx8vLx8fHxMAAAAAAAAAAAAAAAADDw8PHy8/Dx8fDw8PDxEAAAAAAAAAAAAAAAAADg8PLx8PHx8fHx8PHxUAAAAAAAAAAAAAAAAADA8fLx8fHx8fHx8PHxkAAAAAAAAAAAAAAAAACR8fHy8fHx8fHx8PHxkAAAAAAAAAAAAAAAAADA8fHx8fHx8fHx8PHwUAAAAAAAAAAAAAAAAJHx8fHx9PLx8fHx8fHwQAAAAAAAAAAAAAAAAOHx8fHx9PHx8vLy8fHxQAAAAAAAAAAAAAAAAOHx8fHx9PDx8vLy8fHxQAAAAAAAAAAAAAAAAOHx8fHx9PHx8vLy8fHxQAAAAAAAAAAAAAAAAJDw8PDw9PDx8fHx8PDxQQAAAAAAAAAAAAAAABCw8PDw8PDw8PHx8PHxYQAAAAAAAAAAAAAAAAAg8fHx8PDw8fHw8PHwkAAAAAAAAAAAAAAAAAAw4PHx8fHy8vLy8fDxkQAAAAAAAAAAAAAAAACA8PHx8fHy8vLy8fHxsAAAAAAAAAAAAAAAAACR8fHx8fHy8vLy8vHx0AAAAAAAAAAAAAAAAACR8fHx8fHx8fHw8PHx8SEAAAAAAAAAAAAAAACR8fHx8fDw8PDw8PDw8XAAAAAAAAAAAAAAAACR8PDw8fHx8fHy8vLx8NARAAAAAAAAAAAAAABg8PDx8vHy8vLy8vLy8uFxAAAAAAAAAAAAAABA8PHx8fLy8vLy8vLy8vGhAAAAAAAAAAAAAABA8PHx8vPx8fHx8fHx8fHgAAAAAAAAAAAAAADB8fLy8fDw8PHy8vLx8PDxUAAAAAAAAAAAABDh8fHx8PDx8fHx8fHx8fDwsAAAAAAAAAAAADDx8fHw8fHx8fHy8vLx8fHx4BAAAAAAAAAAADDx8fDx8fHy8vLy8vLy8vLy8XAAAAAAAAAAADDw8fHx8fLy8vLy8vPz8vLy8gAAAAAAAAAAADDw8PHx8vLy8vLy8vLy8vLy8gAAAAAAAAAAABDg8fHx8vLy8vLy8vLy8vLy8gAAAAAAAAAAAADg8PHx8fLy8vLy8fHx8fHx8QAAAAAAAAAAAADg8PHx8fHy8fHx8fLy8vHx8QAAAAAAAAAAAADg8fHx8fHx8fHx8vHx8fHx8QAAAAAAAAAAAADg8fHx8fHx8fHx8fHx8fHx8QAAAAAAAAAAAADh8fHx8fHx8fHx8fHx8fHx8QAAAAAAAAAAAADR8fHx8fHx8fHx8fHx8fHx8AAAAAAAAAAAAADR8fHx8fHx8fDx8fHx8fHw8AAAAAAAAAAAAADA4PHw8fHx8PDw8PDw8PDw8AAAAAAAAAAAAABAwODw8PDw8PDw8PDw8PDw8AAAAAAAAAAAAAAAABAwUHBwcHBwcHBwcHBQMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+    ["Right Leg"] = { 41, 96, 34, 141, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8vLz8vDx8fEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8vLy9/j28fHxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8fHx9v/++vLx8QAAAAAAAAAAAAAAAAAAAAAAAAAAAAD68vHy8vn///z18fEAAAAAAAAAAAAAAAAAAAAAAAAAAAD+//Ty8vP5////+fHxAAAAAAAAAAAAAAAAAAAAAAAAAP/////28vPz+P////zz8QAAAAAAAAAAAAAAAAAAAAAAAP//////+PPz8/f////+9vEAAAAAAAAAAAAAAAAAAAAA//////////nz8/P2//////nyAAAAAAAAAAAAAAAAAOb7///////////78vPz9f/////69gAAAAAAAAAAAAAAAADo/v//////////+/Ly8vX/////+/gAAAAAAAAAAAAAAAAA+v////////////vy8vL1//////v4AAAAAAAAAAAAAAAAAPr+/////v38+vn28vPy9Pv+///6+PXx8vLyAAAAAAAAAADp/fv29PLy8/Pz8vLy8vPy8vLz8fHw8PLx8gAAAAAAAAAAxPLx8vLy8/Pz8/Ly8vLz8/Lx8fDx8fHy8fEAAAAAAAAAAKHx8fHy8vLz8/Ly8vLy8vLx8fDw8fLy8vLxAAAAAAAAAACh8fHy8vLz8vLy8vPy8fLy8fHw8PDx8vLy8QAAAAAAAAAAkfHy9fj5+/3+/v7+/v38+vLx8PHx8fLy8vEAAAAAAAAAAGH4/v////////////////7y8fDw8fHy8vLxAAAAAAAAAABz+v7////////////////98vHx8fHx8fHy8ZAAAAAAAAAAg/r+/v///////////////fPx8fLx8fHx8fFRAAAAAAAAAIP6/v7///////////////zz8vHy8fHx8vLxQQAAAAAAAABj+v/////////////////88vLx8vHx8fPz8TAAAAAAAAAAU/r//////////////////PLy8fHx8vHx8eEAAAAAAAAAACT5/v////////////////vy8vHx8fLy8fHhAAAAAAAAAAAA5/3////////////////78vLx8fHy8vLy0QAAAAAAAAAAALL19/j5+vv8/P39/f38+fLy8fHx8vLy8qEAAAAAAAAAAACg8fHx8vLy8vLz8/Lx8vHx8fHx8fLy8vKRAAAAAAAAAAAAoPHx8fLy8vLy8vLy8fPw8fHx8fHz8vLykAAAAAAAAAAAAJDx8fHy8vLy8vLy8vHz8PHx8fHx8fLy4ZEAAAAAAAAAAABg8fHx8vLy8vLy8vLx8/Hx8fDw8fHx4eAwAAAAAAAAAAAAUPHy8vLy8vLx8fHx8vLx8/Dw8PDw8IAQAAAAAAAAAAAAAFDy8vLy8vLz8/Py8vLy8fTz8fDx8fEAAAAAAAAAAAAAAABQ8fLy8vLy8/Pz8/Ly8vH18/Hx8fLiAAAAAAAAAAAAAAAAUPHy8vLz8/Pz8/Py8vLx9fPy8vLywgAAAAAAAAAAAAAAAEDx8vLy8/Pz8/Pz8/Ly8fXz8vLy8qEAAAAAAAAAAAAAAAAw8fLy8vPz8/Pz8/Pz8vHz8eHh4eFxAAAAAAAAAAAAAAAAEPHy8vLz8/Pz8/Pz8/Ly8KBQgXAQAAAAAAAAAAAAAAAAAADx8vLy8/Pz8/Pz8/Py8vFAAAAAAAAAAAAAAAAAAAAAAAAA8PLy8vLz8/Pz8/Py8vLxEAAAAAAAAAAAAAAAAAAAAAAAAPHy8vLz8/Pz8/Ly8vLywQAAAAAAAAAAAAAAAAAAAAAAAADx8vLy8/Pz8/Py8vLy8ZAAAAAAAAAAAAAAAAAAAAAAAAAA4fLy8vPz8/Pz8vLy8vFgAAAAAAAAAAAAAAAAAAAAAAAAAOHy8/Lz8/Pz8/Ly8vLxIQAAAAAAAAAAAAAAAAAAAAAAAADh8vLz8/Pz8vLy8vLy4QAAAAAAAAAAAAAAAAAAAAAAAAAA4fLy8/Pz8/Ly8vLy8qEAAAAAAAAAAAAAAAAAAAAAAAAAAOHy8vPz8/Py8vLy8vJxAAAAAAAAAAAAAAAAAAAAAAAAAADh8vLz8/Pz8vLy8vLyQQAAAAAAAAAAAAAAAAAAAAAAAAAA4fLy8/Pz8/Ly8vLy8kEAAAAAAAAAAAAAAAAAAAAAAAAAAOHy8vPz8/Py8vLy8vIRAAAAAAAAAAAAAAAAAAAAAAAAAADh8vLz8/Pz8vLy8vLiAAAAAAAAAAAAAAAAAAAAAAAAAAAA4fLy8/Pz8/Ly8vLy8jAAAAAAAAAAAAAAAAAAAAAAAAAAAOHy8vPz8/Py8vLy8uJAAAAAAAAAAAAAAAAAAAAAAAAAAACx8vLz8/Pz8vLy8vLyUAAAAAAAAAAAAAAAAAAAAAAAAAAAkPLy8vPz8/Ly8vLy8pAAAAAAAAAAAAAAAAAAAAAAAAAAAGDi8vLy8vLy8vLy8vLBAAAAAAAAAAAAAAAAAAAAAAAAAAAQ4fLy8vLy8vLy8vLy8kAAAAAAAAAAAAAAAAAAAAAAAAAAALHy8vLy8vLy8vLy8vKxAAAAAAAAAAAAAAAAAAAAAAAAAABA8fLy8vLy8vLy8vLy8lEAAAAAAAAAAAAAAAAAAAAAAAAAAMDy8vLy8vLy8vLy8vPSEAAAAAAAAAAAAAAAAAAAAAAAAABg8fLy8vLx8vLy8vLy45EAAAAAAAAAAAAAAAAAAAAAAAAAEODx8vLy8vLy8vLy8vLiQQAAAAAAAAAAAAAAAAAAAAAAAACg8fLy8vLy8vLy8vLy8tIAAAAAAAAAAAAAAAAAAAAAAAAAcPHx8vLy8vLy8vLy8vLicQAAAAAAAAAAAAAAAAAAAAAAAEDx8fLy8vLy8vLy8vLy8uEQAAAAAAAAAAAAAAAAAAAAAAAA4fHy8vLy8vLy8vLy8vLzYQAAAAAAAAAAAAAAAAAAAAAAAMHx8fLy8vLy8vLy8vLy8tIAAAAAAAAAAAAAAAAAAAAAAACh8fHy8vLy8vLy8vLy8vLyQQAAAAAAAAAAAAAAAAAAAAAAcPHx8vLy8vLy8vLy8vLy84EAAAAAAAAAAAAAAAAAAAAAAHDx8vLy8vLy8vLy8vLy8vKyAAAAAAAAAAAAAAAAAAAAAABQ8fLy8vLy8vLy8vLy8vLy4gAAAAAAAAAAAAAAAAAAAAAAMPHy8vLy8vLy8vLy8vLy8uIAAAAAAAAAAAAAAAAAAAAAACDx8fLy8vLy8vLy8vLy8vLyIQAAAAAAAAAAAAAAAAAAAAAA4PHy8vLy8vLy8vLy8vLy8jEAAAAAAAAAAAAAAAAAAAAAAKDx8vLy8vLy8vLy8vLy8vIxAAAAAAAAAAAAAAAAAAAAAABg8fLy8vLy8vLy8vLy8vLyMQAAAAAAAAAAAAAAAAAAAAAAEeHy8vLy8vLy8vLy8vLy8jEAAAAAAAAAAAAAAAAAAAAAAACQ8fLy8vLy8vLy8vLy8vIxAAAAAAAAAAAAAAAAAAAAAAAAMfHy8vLy8vLy8vLy8vLyMQAAAAAAAAAAAAAAAAAAAAAAAADB8vLy8vLy8vLy8vLy8TEAAAAAAAAAAAAAAAAAAAAAAAAAcPHy8vLy8vLy8vLy8vIhAAAAAAAAAAAAAAAAAAAAAAAAACHh8vLy8vLy8vLy8vLyEQAAAAAAAAAAAAAAAAAAAAAAAAAAofLy8vLy8vLy8vLy8gAAAAAAAAAAAAAAAAAAAAAAAAAAADHh8vLy8vLy8vLy8uIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwfLy8vLy8vLy8vLhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHDy8vLy8vLy8vLy4QAAAAAAAAAAAAAAAAAAAAAAAAAAAABA8fLy8vLy8vLy8uEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOHy8vLy8vLy8vLhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACQ8vLy8vLy8vLy4QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYPHy8vLy8vLy8uEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHw8fLy8vLy8vLx4JAQAAAAAAAAAAAAAAAAAAAAAAAAAABg8PHx8vLy8fHx8fDxsQAAAAAAAAAAAAAAAAAAAAAAAAAy8fDw8PDx8fHx8fHx8fFxAAAAAAAAAAAAAAAAAAAAAAAAUPHw8fHx8vLy8vHx8fHw8RAAAAAAAAAAAAAAAAAAAAAAAEDw8fHx8fLy8vLy8fHx8fFAAAAAAAAAAAAAAAAAAAAAAACQ8PHx8fHy8vLy8fHw8fHxQAAAAAAAAAAAAAAAAAAAAAAAwPDx8PHx8fHy8fHx8vHx8WAAAAAAAAAAAAAAAAAAAAAAANDx8fDw8PPy9fLx8vLx8fGQAAAAAAAAAAAAAAAAAAAAAACQ8fHx8fH09fLx8fLy8fHxkAAAAAAAAAAAAAAAAAAAAAAAcPHx8fHx8vXy8fHy8vHx0TAAAAAAAAAAAAAAAAAAAAAAACDh8fHx8fH08vHx8fLx8JEAAAAAAAAAAAAAAAAAAAAAAAAAYeHx8fHy8/by8fHx8PKRAAAAAAAAAAAAAAAAAAAAAAAAAACA8PDw8fLz8fDw8fHykQAAAAAAAAAAAAAAAAAAAAAAAAAAQPHw8PDw8fHw8PHx8rEQAAAAAAAAAAAAAAAAAAAAAAAAAFDx8fDw8fHx8fHx8fHw0EEAAAAAAAAAAAAAAAAAAAAAAAAw8fHw8PHx8fHx8fHx8PHhQAAAAAAAAAAAAAAAAAAAAAAAANDx8PDw8fHx8fHx8fHx4cEAAAAAAAAAAAAAAAAAAAAAAACw8fHx8PHx8fL18fHy8fHhIAAAAAAAAAAAAAAAAAAAAAAAkPHx8fHy8vLy9PHx8fLx8UAAAAAAAAAAAAAAAAAAAAAAAHHx8fHx8vLy8vTx8fHx8eAQAAAAAAAAAAAAAAAAAAAAAABA8fHx8fLy8vHz8fLx8eGQAAAAAAAAAAAAAAAAAAAAAAAAAODw8fHx8fHx8/Hx8OBwAAAAAAAAAAAAAAAAAAAAAAAAABDh8fDw8fHx8fDw8fHQAAAAAAAAAAAAAAAAAAAAAAAAAAAw8PHx8fHy8fHx8PHx4AAAAAAAAAAAAAAAAAAAAAAAAAAAMODw8PHy8vPy8fHw8fFAAAAAAAAAAAAAAAAAAAAAAAAAAADg8PHy8vLy8vLx8fHxkQAAAAAAAAAAAAAAAAAAAAAAAAAAwPHx8fLy8vLx8fHx8cAAAAAAAAAAAAAAAAAAAAAAAAAAAJHx8fHw8PHw8fHx8fHhEQAAAAAAAAAAAAAAAAAAAAAAAADB8PDw8PDw8PDw8fHx4UAAAAAAAAAAAAAAAAAAAAAAAAAA4PDw8fHx8vLx8fHx8eARAAAAAAAAAAAAAAAAAAAAAAAAIOHw8fHy8vLy8vLy8fGwAAAAAAAAAAAAAAAAAAAAAAAAADDw8fHy8vLy8/Ly8/Lx4QAAAAAAAAAAAAAAAAAAAAAAAAAw8PHx8fHx8fHy8fPy8eExAAAAAAAAAAAAAAAAAAAAAAAAUPHw8PHx8fHx8fHx8vLhgQAAAAAAAAAAAAAAAAAAAAAAAJDw8fHx8fHx8fHx8fDx8dEAAAAAAAAAAAAAAAAAAAAAAADh8fDx8vLy8vHx8fHy8fHhEQAAAAAAAAAAAAAAAAAAAABA8PHy8vLy8vLy8vLx8fLx4UEAAADgEAAAAAAAAAAAAAAAYPHy8vLy8/Pz8/Ly8vHx8fBRAAAA8nAAAAAAAAAAAAAAIOHy8vLy8vPz8/Pz8vLy8fHxkQAAAPGxAAAAAAAAAAAAAIDx8vLy8vLy8vLy8vLy8vLy8ZAAAADx4AAAAAAAAAAAAACw8fHy8vLy8vLy8vLy8vLy8vHQAAAA8eAAAAAAAAAAAAAA4PHx8fHx8fHx8fHx8fHx8vLx4QAAAPHxUAAAAAAAAAAAAODx8fHx8fLy8vLx8fHx8fHx8eEgAADx8ZAAAAAAAAAAABDw8fHx8fHx8fHx8fHx8fHx8fHxMAAA8fHAAAAAAAAAAABA8fHx8fHx8fHx8fHx8vHy8vLx8TAAAPHx0AAAAAAAAAAAQPHx8fHx8fHx8fHx8fHy8vLy8fEwAADx8dAAAAAAAAAAAEDx8fHx8fHx8fHx8fHx8vHx8fHhMAAA8PDQAAAAAAAAAAAw8fHx8PDw8PDw8PHw8fHx8fHx4RAAAPDgYAAAAAAAAAAAEODw8PDw8PDw8PDw8PDw8PDwwUAAAAAwAAAAAAAAAAAAAAAQMGBwcICgoKCgoKBwcGAwIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+} }
+local FIGURE = { { "Head", "Head" }, { "Chest", "Chest" }, { "Stomach", "Stomach" }, { "Pelvis", "Pelvis" },
     { "Left Arm", "LeftArm" }, { "Right Arm", "RightArm" }, { "Left Leg", "LeftLeg" }, { "Right Leg", "RightLeg" } }
 local TABS = {
     { name = "Aim", subs = {
@@ -9307,9 +8967,11 @@ local TABS = {
             { title = "Aim visuals", side = "left", items = {
                 { "toggle", "ag_showfov", "FOV circle", "showFov", colors = { { "Circle", "fovColor" } } },
                 { "toggle", "ag_marker", "Lock marker", "lockMarker", colors = { { "On target", "readyColor" } } },
+                { "toggle", "ag_aimpart", "Aim part", "aimPart" },
             } },
             { title = "Target", items = {
-                { "figure", "ag_aimbone", "Aim at", "aimBone", FIGURE, alias = { hybrid = "Head+Chest" }, levels = true,
+                { "figure", "ag_aimbone", "Aim at", "aimBone", FIGURE, art = FIGURE_ART, alias = { hybrid = "Head+Chest" }, levels = true,
+                    live = function() return aimState.on and aimState.lock and aimState.best and aimState.best.part end,
                     when = function(c) return c.inputMode ~= "controller" end },
                 { "combo", "ag_padbone", "Aim point", { "Body", "Head", "Hybrid" }, { "Chest", "Head", "Head+Chest" }, "padBone",
                     when = function(c) return c.inputMode == "controller" end },
@@ -9416,6 +9078,7 @@ local TIPS = {
     padBone = "Where the aim goes on a controller. Hybrid picks head or chest at random for each enemy.",
     aimBone = "Click a part to raise its priority: low, medium, max, off. Aim goes for the highest one. With equal ones, each enemy gets one of them at random.",
     lockMarker = "Marks the player the aim is locked onto. Turns green when the crosshair is on the part.",
+    aimPart = "Writes the body part the aim is pulling to under the player while it fires. The figure on the Target card lights up the same part.",
     ag_usehuman = "Same as Human aim on the Human page. Turning it on opens that page.",
     humanAim = "Makes the aim move like a person's hand instead of gliding straight onto the target.",
     humanStyle = "A ready-made set of the Advanced values. Pick one, then fine-tune in Advanced.",
@@ -9441,7 +9104,6 @@ local TIPS = {
     cfg_share = "Copies all your settings as a code you can send to someone.",
     cfg_auto = "Loads the selected slot every time the script starts.",
 }
-
 local function stopAll()
     running = false
     pcall(function() aimConn:Disconnect() end)
@@ -9449,7 +9111,6 @@ local function stopAll()
     if menu then pcall(menu.stop) end
     _G.AegisESP, _G.AegisESP_stop, _G.ChickESP = nil, nil, nil
 end
-
 menu = pHookUI.new({ game = "aegis", version = VERSION, owner = OWNER, cfg = cfg,
     tabs = TABS, tips = TIPS, accent = "accent", keyClear = { aimKey = 0x02 },
     about = { "pHook - Aegis " .. VERSION .. ". Made and owned by " .. OWNER .. ".", "Do not reproduce, do not resell.", "Drag any empty spot to move this menu." },
@@ -9469,7 +9130,6 @@ menu = pHookUI.new({ game = "aegis", version = VERSION, owner = OWNER, cfg = cfg
         return { { left = "Player", right = b.t.name }, { left = "Aim at", right = names[b.part] or b.part },
             { left = "Distance", right = math.floor(b.dist + 0.5) .. " studs" }, { left = "State", right = state } }
     end } } })
-
 _G.AegisESP = {
     targets = function() return targets end, teams = function() return teams end, myTeam = function() return myTeamV end,
     ffa = function() return ffa end, stats = function() return stats end, cfg = cfg, visuals = vis, aim = aimState,
@@ -9477,5 +9137,4 @@ _G.AegisESP = {
 }
 _G.ChickESP = _G.AegisESP
 _G.AegisESP_stop = stopAll
-
 print("pHook - AEGIS " .. VERSION)
